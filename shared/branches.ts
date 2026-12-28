@@ -1,6 +1,6 @@
 import type { Scene, StudioDoc } from './model.ts'
 
-export interface Issue {
+interface Issue {
   id: number
   msg: string
   area: string

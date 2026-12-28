@@ -1,7 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common'
 import { fields } from '../../utils/dto/fields.js'
 
-export interface SpeechDto {
+interface SpeechDto {
   source?: 'story' | 'dialogue' | 'preview'
   project?: string
   profile: string

@@ -2,7 +2,7 @@ import { UnprocessableEntityException } from '@nestjs/common'
 import { fields } from '../../utils/dto/fields.js'
 import { validDocument, type StudioDoc } from '../../studio/domain/document.js'
 
-export interface CreateProjectDto {
+interface CreateProjectDto {
   title: string
   summary: string
 }

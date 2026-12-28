@@ -1,7 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common'
 import { fields } from '../../utils/dto/fields.js'
 
-export interface LoginDto {
+interface LoginDto {
   identity: string
   password: string
 }
