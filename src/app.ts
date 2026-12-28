@@ -33,3 +33,20 @@ export async function createApplication(options: Partial<Settings> = {}, quiet =
   app.useBodyParser('json', { limit: '2mb', strict: false })
   return app
 }
+let vercelApp: Promise<NestExpressApplication> | undefined
+
+export default async function handler(
+  req: Request,
+  res: Response,
+) {
+  vercelApp ??= (async () => {
+    const app = await createApplication()
+    await app.init()
+    return app
+  })()
+
+  const app = await vercelApp
+  const expressApp = app.getHttpAdapter().getInstance()
+
+  return expressApp(req, res)
+}
