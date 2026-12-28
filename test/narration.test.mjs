@@ -109,3 +109,14 @@ apiTest('accepts only scripted dialogue and a fixed preview, coalescing concurre
   await new Promise((resolve) => setTimeout(resolve, 40))
   return Buffer.from('dialogue')
 })
+
+const gameOrigin = 'https://game.example'
+apiTest('server mode accepts a remote frontend only for the configured origin', async ({ save }) => {
+  const remote = { 'x-forwarded-for': '203.0.113.1' }
+  const line = request(opening)
+  assert.equal((await save(path, line, remote)).status, 503)
+  assert.equal((await save(path, line, { ...remote, origin: 'https://other.example' })).status, 403)
+  const response = await save(path, line, { ...remote, origin: gameOrigin })
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type'), /audio\/wav/)
+}, async () => Buffer.from('wav'), gameOrigin, 'server')

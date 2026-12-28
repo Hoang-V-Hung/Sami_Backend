@@ -1,9 +1,15 @@
+import { isTopic } from '../../../../shared/topics.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { JsonStore } from '../../../database/json-store.service.js'
 import { seedStaff } from '../../../database/seeds/document/staff.seed.js'
-import { validDocument } from '../../../studio/domain/document.js'
-import type { StaffState } from '../../domain/project.js'
+import { valid as validDocument } from '../../../../shared/schema.js'
+import type { Project, Report } from '../../../../shared/project.js'
 import { reasons } from '../../dto/report.dto.js'
+
+export interface StaffState {
+  projects: Project[]
+  reports: Report[]
+}
 
 function validState(value: unknown): value is StaffState {
   const state = value as StaffState | undefined
@@ -13,6 +19,7 @@ function validState(value: unknown): value is StaffState {
     state.projects.every(
       (p) =>
         typeof p?.id === 'string' &&
+        (p.topic === undefined || isTopic(p.topic)) &&
         validDocument(p.doc) &&
         p.title === p.doc.title &&
         ['draft', 'review', 'changes', 'approved', 'published'].includes(p.status) &&

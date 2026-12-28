@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { story } from '../dist/shared/story.js'
 import { validate, edges } from '../dist/shared/branches.js'
-import { bookDocument } from '../dist/shared/blue-chair/document.js'
+import { story, bookDocument } from '../dist/shared/story.js'
+import { samples } from '../dist/shared/stories/index.js'
+import { original } from '../dist/shared/stories/blue-chair.js'
 import { valid } from '../dist/shared/schema.js'
 import { profiles, roles } from '../dist/shared/catalog.js'
 
@@ -45,4 +46,19 @@ test('every assigned role resolves to a reusable VieNeu voice', () => {
   assert.ok(voices.size >= roles.length)
   for (const role of roles) assert.ok(profiles.some((p) => p.id === role.defaultId && p.voice))
   assert.equal(new Set(profiles.map((profile) => profile.id)).size, profiles.length)
+})
+
+test('JSON catalog has stable identifiers and valid Studio documents for both roles', () => {
+  const items = [original, ...samples]
+  assert.equal(new Set(items.map(s => s.id)).size, items.length)
+  for (const item of items) {
+    assert.match(item.id, /^[a-z0-9-]+$/)
+    assert.ok(Number.isSafeInteger(item.revision) && item.revision > 0)
+  }
+  assert.equal(original.title, story.bookTitle)
+  assert.equal(original.chapterCount, story.chapters.length)
+  for (const doc of [bookDocument('minh'), bookDocument('an'), ...samples.map(s => s.doc)]) {
+    assert.ok(valid(doc))
+    assert.deepEqual(validate(doc), [])
+  }
 })

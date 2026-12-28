@@ -7,16 +7,18 @@ const { createApplication } = process.execArgv.includes('tsx')
   ? await import('../src/app.ts')
   : await import('../dist/src/app.js')
 
-export function apiTest(name, run, render, frontendOrigin = 'http://localhost:3000') {
+export function apiTest(name, run, render, frontendOrigin = 'http://localhost:3000', voiceMode = 'local') {
   test(name, async () => {
     const prefix = join(tmpdir(), '12giay-test-')
     const dir = await mkdtemp(prefix)
     let app, origin
-    async function restart() {
+    async function restart({ familyDemo } = {}) {
       await app?.close()
       app = await createApplication({
         dataDir: dir,
-        voiceEnabled: Boolean(render),
+        familyDemo,
+        voiceMode,
+        voiceEnabled: Boolean(render) || ['trial', 'device'].includes(voiceMode),
         render,
         frontendOrigin,
         adminOrigin: 'http://localhost:3001',

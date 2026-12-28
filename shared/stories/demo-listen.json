@@ -1,0 +1,286 @@
+{
+  "id": "demo-listen",
+  "topic": "communication",
+  "summary": "Hai bạn cùng làm báo tường. Minh vừa đặt bút thì An cất hộp màu. Còn điều gì An chưa kịp nói?",
+  "title": "Lắng nghe để hiểu",
+  "revision": 2,
+  "guide": [
+    "Khi An cất bút, Minh có thể mở lời thế nào?",
+    "Điều gì khác đi khi Minh để An nói hết câu? Còn khi An hỏi lại Minh?",
+    "Mỗi người kể một ý tưởng làm báo tường. Thử nghe hết một ý rồi nhắc lại bằng lời của mình."
+  ],
+  "chapters": [
+    {
+      "title": "Câu nói dở dang",
+      "opening": [
+        {
+          "bg": 0,
+          "lines": [
+            {"who":-1,"text":"Giờ làm báo tường, Minh vẽ một sân bóng ngay giữa tờ giấy. An chỉ vào khoảng trống bên trên."},
+            {"who":1,"text":"Hay là mình để chỗ này cho…"},
+            {"who":0,"text":"Tên đội bóng đúng không? Tớ viết luôn nhé!"},
+            {"who":1,"text":"Cậu cứ nói hộ tớ. Thôi, để cậu làm vậy."}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Mình tưởng đã đoán đúng. Sao An lại cất hộp màu rồi?",
+        "question": "Minh sẽ làm gì với cây bút đang cầm?",
+        "branches": [
+          {
+            "answer": "Tớ xin lỗi vì đã ngắt lời. Lúc nãy cậu định nói gì?",
+            "title": "Đặt bút xuống",
+            "reply": {"who":1,"text":"Tớ muốn dành chỗ cho lời cổ vũ của các bạn ngoài sân."},
+            "thoughts": {
+              "minh": "Mình đã đoán trượt hẳn rồi.",
+              "an": "Minh nhìn mình và đợi. Mình muốn kể tiếp."
+            },
+            "transition": "Minh đặt bút xuống, để nguyên khoảng giấy trắng phía trên sân bóng."
+          },
+          {
+            "answer": "Sắp hết giờ rồi, để tớ viết tên đội trước đã.",
+            "title": "Dòng chữ quá to",
+            "reply": {"who":1,"text":"Nhưng tớ muốn có chỗ cho những bạn đứng cổ vũ nữa."},
+            "thoughts": {
+              "minh": "Mình vội quá, bây giờ chỗ trống chỉ còn một dòng.",
+              "an": "Mình sẽ thử nói rõ điều mình đang tiếc."
+            },
+            "transition": "Tên đội bóng chiếm gần hết góc trên. Minh nhìn quanh bốn mép giấy để tìm chỗ khác."
+          },
+          {
+            "answer": "Mỗi đứa viết ý tưởng ra giấy nháp rồi đổi cho nhau nhé?",
+            "title": "Hai mảnh giấy",
+            "reply": {"who":1,"text":"Ừ. Tớ viết về các bạn cổ vũ, cậu viết phần của cậu nhé."},
+            "thoughts": {
+              "minh": "Viết ra giúp mình bớt chen ngang.",
+              "an": "Mình có đủ thời gian để diễn tả ý của mình."
+            },
+            "transition": "Hai bạn đổi mảnh giấy cho nhau. Minh đọc chậm từng chữ An viết."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Mình muốn nói về cả những người đứng ngoài đường biên. Làm sao để Minh nghe hết nhỉ?",
+        "question": "Nếu là An, bạn sẽ nói tiếp thế nào?",
+        "branches": [
+          {
+            "answer": "Chờ tớ nói hết đã nhé. Tớ muốn dành chỗ cho lời cổ vũ.",
+            "title": "Xin lại lượt nói",
+            "reply": {"who":0,"text":"Ừ, tớ đang nghe. Cậu nói tiếp đi."},
+            "thoughts": {
+              "minh": "Đúng là mình đã chen lời.",
+              "an": "Nói rõ điều mình cần dễ hơn để Minh tự đoán."
+            },
+            "transition": "An mở hộp màu, lấy ra cây bút chì để chỉ vào khoảng trống."
+          },
+          {
+            "answer": "Tớ hơi bực vì chưa nói xong. Cho tớ một phút nhé.",
+            "title": "Nghỉ một nhịp",
+            "reply": {"who":0,"text":"Được. Tớ đợi, chưa viết gì lên đây đâu."},
+            "thoughts": {
+              "minh": "Thì ra An vẫn muốn cùng làm.",
+              "an": "Mình muốn hạ giọng rồi mới kể về các bạn cổ vũ."
+            },
+            "transition": "Một phút sau, An quay lại và nói về tiếng reo bên đường biên."
+          },
+          {
+            "answer": "Tớ vẽ thử điều mình nghĩ, rồi cậu xem cùng tớ được không?",
+            "title": "Bản phác nhỏ",
+            "reply": {"who":0,"text":"Được chứ. Tớ giữ tờ giấy cho."},
+            "thoughts": {
+              "minh": "Mình chưa nhìn ra ý của An. Chờ bạn vẽ xong đã.",
+              "an": "Có hình rồi, mình sẽ dễ giải thích hơn."
+            },
+            "transition": "An vẽ vài khuôn mặt đang reo hò trên giấy nháp, ngay sát đường biên."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Ngoài đường biên",
+      "opening": [
+        {
+          "bg": 1,
+          "lines": [
+            {"who":-1,"text":"Hai bạn mang bản nháp ra sân. Một nhóm học sinh đang vỗ tay theo nhịp chuyền bóng."},
+            {"who":1,"text":"Tớ muốn cả các bạn không ra sân cũng có tiếng nói trên báo tường."},
+            {"who":0,"text":"Ý cậu là viết tên tất cả các bạn à?"},
+            {"who":1,"text":"Cũng gần đúng…"}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Gần đúng là còn thiếu điều gì? Lần này mình muốn nghe cho rõ.",
+        "question": "Minh muốn kiểm tra xem mình hiểu đúng bằng cách nào?",
+        "branches": [
+          {
+            "answer": "Cậu muốn chính các bạn viết lời cổ vũ của mình, đúng không?",
+            "title": "Nhắc lại để hỏi",
+            "reply": {"who":1,"text":"Đúng rồi! Mỗi bạn viết một câu ngắn cũng được."},
+            "thoughts": {
+              "minh": "Mình nhắc lại thì An có thể sửa chỗ mình hiểu sai.",
+              "an": "Cuối cùng Minh đã nghe được ý chính rồi."
+            },
+            "transition": "Hai bạn mượn vài tờ giấy nhỏ. Một bạn viết ngay câu “Cố lên, tụi mình ở đây!”."
+          },
+          {
+            "answer": "Vậy để tớ nghĩ hộ các bạn vài câu cho nhanh nhé?",
+            "title": "Tiếng nói của ai?",
+            "reply": {"who":1,"text":"Tớ muốn hỏi các bạn trước. Biết đâu các bạn muốn viết điều khác."},
+            "thoughts": {
+              "minh": "Mình lại định nói thay người khác rồi.",
+              "an": "Mình có thể giải thích thêm mà không cần giành bút."
+            },
+            "transition": "Minh và An mang giấy ra hỏi. Một bạn xin vẽ một chiếc trống thay cho lời cổ vũ."
+          },
+          {
+            "answer": "Cho tớ xem thử một ví dụ được không?",
+            "title": "Thử một ô nhỏ",
+            "reply": {"who":1,"text":"Như ô này này. Tớ để trống để người khác tự điền."},
+            "thoughts": {
+              "minh": "À, ô trống này là một lời mời.",
+              "an": "Ví dụ giúp Minh hình dung ra điều mình vừa kể."
+            },
+            "transition": "An vẽ thử ba ô nhỏ. Một bạn muốn dùng cả hai ô để vẽ đôi tay đang vỗ."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Minh đã nghe một phần. Mình muốn giải thích rõ vì sao những ô trống lại quan trọng.",
+        "question": "An sẽ giải thích thêm thế nào?",
+        "branches": [
+          {
+            "answer": "Tớ muốn mỗi bạn tự chọn một câu để viết. Cậu nghe vậy có thấy rõ hơn không?",
+            "title": "Nói rõ ý chính",
+            "reply": {"who":0,"text":"À, mình để chỗ cho từng bạn viết, thay vì chỉ ghi tên!"},
+            "thoughts": {
+              "minh": "Giờ mình hiểu vì sao phải chừa khoảng trống.",
+              "an": "Minh vừa nhắc lại đúng ý mình."
+            },
+            "transition": "Hai bạn nhận được ba lời cổ vũ viết bằng ba màu mực khác nhau."
+          },
+          {
+            "answer": "Tớ vừa nói rồi mà. Sao cậu vẫn chưa hiểu?",
+            "title": "Một câu hơi gắt",
+            "reply": {"who":0,"text":"Tớ đang cố hiểu. Chỗ ghi tên khác gì chỗ viết lời nhỉ?"},
+            "thoughts": {
+              "minh": "Bị hỏi vậy mình hơi ngại. Mình vẫn muốn nghe câu trả lời.",
+              "an": "Mình đang sốt ruột. Mình có thể thử nói chậm lại."
+            },
+            "transition": "An xin lỗi rồi chỉ vào dòng cổ vũ một bạn vừa viết. Minh gật đầu."
+          },
+          {
+            "answer": "Cậu thử hỏi một bạn xem bạn ấy muốn ghi gì nhé?",
+            "title": "Đi hỏi cùng nhau",
+            "reply": {"who":0,"text":"Ừ, mình hỏi bạn đang cầm cờ kia nhé."},
+            "thoughts": {
+              "minh": "Lần này mình sẽ đợi bạn trả lời xong.",
+              "an": "Mình cũng tò mò xem bạn ấy thích gì."
+            },
+            "transition": "Bạn cầm cờ muốn vẽ lá cờ nhỏ và viết tên lớp lên đó. Hai bạn mang bản vẽ về."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Góc giấy cuối cùng",
+      "opening": [
+        {
+          "bg": 0,
+          "lines": [
+            {"who":-1,"text":"Trở lại lớp, hai bạn trải những mẩu giấy quanh sân bóng. Còn năm phút trước giờ treo báo."},
+            {"who":0,"text":"Nếu dán hết thì có mấy mảnh che mất khung thành của tớ."},
+            {"who":1,"text":"Tớ cũng muốn giữ đủ những gì các bạn vừa gửi."},
+            {"who":-1,"text":"Trên bàn còn một phong bì, một cuộn băng dính và một dải giấy dài."}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Mình quý bức vẽ của mình. An cũng quý từng mẩu giấy. Có cách nào giữ cả hai không?",
+        "question": "Minh muốn đề nghị cách nào?",
+        "branches": [
+          {
+            "answer": "Mình dán lời cổ vũ thành đường viền quanh sân nhé?",
+            "title": "Khán đài bằng giấy",
+            "reply": {"who":1,"text":"Hay đấy, tớ xếp thử trước khi dán nhé."},
+            "thoughts": {
+              "minh": "Khung thành vẫn còn nguyên, bên cạnh lại có người cổ vũ.",
+              "an": "Mình thích việc Minh hỏi trước khi dán."
+            },
+            "transition": "Các mẩu giấy xếp thành khán đài quanh sân bóng. An giữ góc, Minh dán từng mảnh."
+          },
+          {
+            "answer": "Mình làm phong bì để mọi người có thể mở ra đọc nhé?",
+            "title": "Chiếc túi bí mật",
+            "reply": {"who":1,"text":"Được, miễn là tụi mình ghi rõ ai cũng có thể đọc."},
+            "thoughts": {
+              "minh": "An đã bổ sung điều mình chưa nghĩ tới.",
+              "an": "Lời cổ vũ sẽ không bị bỏ quên trong phong bì."
+            },
+            "transition": "Minh dán phong bì dưới khung thành. An viết lên đó “Mở ra nghe khán đài nhé!”."
+          },
+          {
+            "answer": "Cậu thử ghép thêm dải giấy bên dưới cùng tớ được không?",
+            "title": "Mở rộng sân bóng",
+            "reply": {"who":1,"text":"Ừ. Tớ giữ đầu này, cậu dán đầu kia nhé."},
+            "thoughts": {
+              "minh": "Thêm một dải giấy, bọn mình có thêm chỗ.",
+              "an": "Cả hai cùng làm thì vẫn kịp."
+            },
+            "transition": "Hai bạn nối dải giấy vào mép dưới. Bức báo tường dài hơn một gang tay và có đủ lời cổ vũ."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Mình hiểu Minh muốn giữ khung thành. Mình sẽ nói thử một cách và đợi bạn góp ý.",
+        "question": "An sẽ cùng Minh sắp xếp những mẩu giấy ra sao?",
+        "branches": [
+          {
+            "answer": "Cậu muốn giữ rõ khung thành, đúng không? Mình xếp giấy quanh sân thử nhé?",
+            "title": "Thử trước khi dán",
+            "reply": {"who":0,"text":"Đúng rồi. Mình làm một vòng khán đài đi!"},
+            "thoughts": {
+              "minh": "An đã nghe điều mình lo.",
+              "an": "Hỏi lại một câu giúp chúng mình tìm được cách."
+            },
+            "transition": "Minh vẽ thêm hàng ghế. An dán những lời cổ vũ lên từng chỗ ngồi."
+          },
+          {
+            "answer": "Tớ muốn giữ đủ lời của các bạn. Mình dùng phong bì này nhé?",
+            "title": "Một góc để đọc",
+            "reply": {"who":0,"text":"Được. Tớ vẽ mũi tên để mọi người biết chỗ mở nhé."},
+            "thoughts": {
+              "minh": "Mình có thể góp thêm một nét vẽ nhỏ.",
+              "an": "Bạn ấy nghĩ ra cách để mọi người thấy phong bì rồi."
+            },
+            "transition": "Khi báo vừa treo lên, một bạn lần theo mũi tên và mở phong bì đọc."
+          },
+          {
+            "answer": "Cậu có ý nào khác không? Tớ muốn nghe trước khi dán.",
+            "title": "Nhường lượt cho Minh",
+            "reply": {"who":0,"text":"Hay mình nối dải giấy này vào? Tớ sẽ vẽ thêm đường biên."},
+            "thoughts": {
+              "minh": "Lần này đến lượt mình nói và An đang nghe.",
+              "an": "Mình chưa nghĩ tới việc tờ báo có thể dài thêm."
+            },
+            "transition": "Một đường biên mới xuất hiện trên dải giấy nối. Hai bạn cùng ký tên ở cuối tờ báo."
+          }
+        ]
+      }
+    }
+  ],
+  "endings": [
+    {
+      "title": "Cả sân cùng lên tiếng",
+      "question": "Khi hai bạn thử nhắc lại ý nhau, có điều gì thay đổi?"
+    },
+    {
+      "title": "Lời nhắn trong phong bì",
+      "question": "Bạn muốn hỏi gì để biết người kia đã nói hết ý?"
+    },
+    {
+      "title": "Thêm một khoảng trống",
+      "question": "Nếu cả hai cùng có ý tưởng, bạn muốn chia lượt nói và lượt nghe thế nào?"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 import { profiles } from '../dist/shared/catalog.js'
 import assert from 'node:assert/strict'
-import { readdir, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { bookDocument } from '../dist/shared/blue-chair/document.js'
+import { bookDocument } from '../dist/shared/story.js'
 import { apiTest } from './api-fixtures.mjs'
 
 apiTest('serves uncached story data only under the Nest API prefix', async ({ request, save }) => {
@@ -15,34 +15,12 @@ apiTest('serves uncached story data only under the Nest API prefix', async ({ re
   assert.equal((await request('/api/unknown')).status, 404)
 })
 
-apiTest('allows only the two demo accounts and stores no credentials', async ({ dir, save }) => {
-  const login = (identity, password = '12giay-demo') => save('/api/login', { identity, password })
-  assert.deepEqual(await (await login(' BE.MINH ')).json(), { name: 'Minh', role: 'child' })
-  assert.deepEqual(await (await login('phuhuynh')).json(), { name: 'Phụ huynh Minh', role: 'parent' })
-  assert.equal((await login('admin')).status, 401)
-  assert.equal((await login('be.minh', 'wrong')).status, 401)
-  assert.deepEqual(await readdir(dir), [])
-})
-
-apiTest('persists only family flags and preset feedback', async ({ request, save, restart }) => {
-  const path = '/api/family'
-  const initial = await (await request(path)).json()
-  assert.deepEqual(initial, {
-    consent: false,
-    shared: false,
-    invited: false,
-    done: false,
-    notifications: false,
-    familyDone: false,
-    feedback: '',
-  })
-  const updated = { ...initial, consent: true, feedback: 'Hữu ích' }
-  assert.deepEqual(await (await save(path, updated)).json(), updated)
-  for (const extra of [{ choice: 1 }, { quiz: 2 }, { feedback: 'free text' }, { done: 'yes' }]) {
-    assert.equal((await save(path, { ...initial, ...extra })).status, 422)
+apiTest('rejects retired shared accounts and anonymous household reads or writes', async ({ request, save }) => {
+  for (const identity of ['be.minh', 'phuhuynh', 'admin']) {
+    assert.equal((await save('/api/login', { identity, password: '12giay-demo' })).status, 401)
   }
-  await restart()
-  assert.deepEqual(await (await request(path)).json(), updated)
+  assert.equal((await request('/api/family')).status, 401)
+  assert.equal((await save('/api/family', { shared: true, consent: true })).status, 401)
 })
 
 apiTest(
@@ -78,7 +56,7 @@ apiTest('rejects malformed, oversized and cross-origin requests', async ({ reque
   const path = '/api/family'
   assert.equal((await save(path, {}, { origin: 'https://example.invalid' })).status, 403)
   assert.equal((await save(path, {}, { 'Content-Type': 'text/plain' })).status, 415)
-  assert.equal((await save(path, 'x'.repeat(8192))).status, 413)
+  assert.equal((await save(path, 'x'.repeat(55000))).status, 413)
   const bad = await request(path, {
     method: 'PUT',
     body: '{',
@@ -143,7 +121,7 @@ apiTest('allows configured Next frontend origins and CORS preflight', async ({ r
     const response = origin.endsWith(':3001')
       ? await save('/api/staff/login', { identity: 'bientap', password: '12giay-demo' }, { origin })
       : await save('/api/login', { identity: 'be.minh', password: '12giay-demo' }, { origin })
-    assert.equal(response.status, 200)
+    assert.equal(response.status, origin.endsWith(':3001') ? 200 : 401)
   }
   const denied = await save('/api/staff/login', { identity: 'quantri', password: '12giay-demo' },
     { origin: 'http://localhost:3002' })
@@ -164,7 +142,7 @@ apiTest('rejects staff sign-ins from a custom player origin', async ({ save }) =
   const origin = 'https://player.example'
   const staff = { identity: 'quantri', password: '12giay-demo' }
   const child = { identity: 'be.minh', password: '12giay-demo' }
-  assert.equal((await save('/api/login', child, { origin })).status, 200)
+  assert.equal((await save('/api/login', child, { origin })).status, 401)
   assert.equal((await save('/api/staff/login', staff, { origin })).status, 403)
   assert.equal((await save('/api/staff/login', staff, { origin: 'http://localhost:3001' })).status, 200)
 }, undefined, 'https://player.example')

@@ -1,3 +1,5 @@
+import { bookNames, type StudioDoc } from '../../../shared/model.js'
+import { defaultTopic, type Topic } from '../../../shared/topics.js'
 import {
   ConflictException,
   ForbiddenException,
@@ -6,9 +8,8 @@ import {
 } from '@nestjs/common'
 import { validate } from '../../../shared/branches.js'
 import type { StaffUser } from '../../auth/domain/staff-user.js'
-import type { StudioDoc } from '../../studio/domain/document.js'
 import type { ReviewDto, UpdateProjectDto } from '../dto/project.dto.js'
-import type { Project, Stage } from './project.js'
+import type { Project, Stage } from '../../../shared/project.js'
 
 type Rule = { role: StaffUser['role']; from: Stage[]; to: Stage; label: string }
 
@@ -35,13 +36,20 @@ function record(project: Project, actor: string, action: string, note = '', at =
   return project
 }
 
-export function createProject(id: string, doc: StudioDoc, summary: string, actor: string, at?: string) {
+export function createProject(
+  id: string,
+  doc: StudioDoc,
+  summary: string,
+  actor: string,
+  { at, topic = defaultTopic }: { at?: string; topic?: Topic } = {},
+) {
   const title = doc.title
   const project: Project = {
     id,
     title,
     updatedAt: '',
     summary,
+    topic,
     status: 'draft',
     revision: 0,
     note: '',
@@ -54,7 +62,10 @@ export function createProject(id: string, doc: StudioDoc, summary: string, actor
 
 export function metadata(project: Project) {
   const { id, title, summary, status, revision, updatedAt, note, sceneCount } = project
-  return { id, title, summary, status, revision, updatedAt, note, sceneCount }
+  const chapterCount = project.doc.chapters?.length
+  const roleNames = chapterCount ? Object.values(bookNames(project.doc.casting)) : undefined
+  return { id, title, summary, education: project.education, topic: project.topic ?? defaultTopic, status,
+    revision, updatedAt, note, sceneCount, chapterCount, roleNames }
 }
 
 function checkRevision(project: Project, revision: number) {
@@ -72,14 +83,19 @@ export function editProject(project: Project, user: StaffUser, input: UpdateProj
   const { doc = project.doc, summary = project.summary, title = doc.title } = input
   project.title = title
   project.summary = summary
+  project.topic = input.topic ?? project.topic ?? defaultTopic
+  if (input.education) project.education = input.education
   project.doc = { ...doc, title }
   project.sceneCount = doc.scenes.length
-  return record(project, user.name, 'Cập nhật kịch bản')
+  return record(project, user.identity && !['bientap','kiemduyet','quantri'].includes(user.identity) ? user.identity : user.name, 'Cập nhật kịch bản')
 }
 
 export function transition(project: Project, user: StaffUser, action: string, input: ReviewDto, at?: string) {
   const rule = transitions.get(action)
   if (!rule) throw new NotFoundException('Không tìm thấy thao tác.')
+  if (rule.role === 'reviewer' && user.role !== 'reviewer') {
+    throw new ForbiddenException('Chỉ kiểm duyệt viên được thẩm định phiên bản này.')
+  }
   requireRole(user, rule.role)
   checkRevision(project, input.revision)
   if (!rule.from.includes(project.status)) {
@@ -92,10 +108,16 @@ export function transition(project: Project, user: StaffUser, action: string, in
     throw new UnprocessableEntityException('Hãy ghi rõ nội dung cần chỉnh sửa.')
   }
   if (action === 'submit') {
+    if (!project.doc.scenes.some(s => s.type === 'choice') || !project.doc.scenes.some(s => s.type === 'effect')) {
+      throw new UnprocessableEntityException('Cần ít nhất một điểm lựa chọn và một cảnh hệ quả.')
+    }
     const [issue] = validate(project.doc)
     if (issue) throw new UnprocessableEntityException('Chưa thể gửi duyệt. ' + issue.msg)
   }
+  if (action === 'publish' && project.history[0]?.action !== 'Phê duyệt') {
+    throw new ConflictException('Sau thu hồi, hãy mở lại bản nháp và gửi thẩm định trước khi xuất bản.')
+  }
   project.note = input.note
   project.status = rule.to
-  return record(project, user.name, rule.label, project.note, at)
+  return record(project, user.identity && !['bientap','kiemduyet','quantri'].includes(user.identity) ? user.identity : user.name, rule.label, project.note, at)
 }

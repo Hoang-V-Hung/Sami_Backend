@@ -24,6 +24,7 @@ dist-ssr
 *.sw?
 
 .demo-data/
+/.voice-check-*/
 .sound-originals/
 .env
 .env.*
@@ -33,3 +34,6 @@ coverage/
 /.venv/
 /.voice-models/
 __pycache__/
+
+.family-key
+families.enc*

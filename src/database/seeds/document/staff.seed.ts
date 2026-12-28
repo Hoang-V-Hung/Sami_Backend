@@ -1,7 +1,6 @@
-import { bookDocument } from '../../../../shared/blue-chair/document.js'
-import { story } from '../../../../shared/story.js'
+import { story, bookDocument } from '../../../../shared/story.js'
 import { names } from '../../../auth/domain/staff-user.js'
-import type { StaffState } from '../../../staff/domain/project.js'
+import type { StaffState } from '../../../staff/infrastructure/persistence/staff.repository.js'
 import { createProject } from '../../../staff/domain/workflow.js'
 import { reasons } from '../../../staff/dto/report.dto.js'
 
@@ -12,7 +11,7 @@ export function seedStaff(now: number): StaffState {
     bookDocument(),
     story.bookSummary,
     names.get('editor')!,
-    ago(2),
+    { at: ago(2) },
   )
   return {
     projects: [draft],

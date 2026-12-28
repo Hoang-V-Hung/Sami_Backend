@@ -1,8 +1,9 @@
 import { ForbiddenException, Inject, Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common'
-import { bookDocument } from '../../shared/blue-chair/document.js'
+import { bookDocument } from '../../shared/story.js'
 import type { StaffUser } from '../auth/domain/staff-user.js'
 import { JsonStore } from '../database/json-store.service.js'
-import { validDocument, type StudioDoc } from './domain/document.js'
+import { valid as validDocument } from '../../shared/schema.js'
+import type { StudioDoc } from '../../shared/model.js'
 
 // The original, independent Studio sandbox remains separate from staff projects.
 @Injectable()

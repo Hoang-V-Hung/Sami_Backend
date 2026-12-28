@@ -1,4 +1,5 @@
 import type { Scene, StudioDoc } from './model.ts'
+import { chapterIssues } from './chapters.ts'
 
 interface Issue {
   id: number
@@ -9,6 +10,11 @@ const letter = (index: number) => String.fromCharCode(65 + index)
 
 export const edges = (s: Scene) =>
   s.type === 'choice' ? s.options.map((o) => o.to) : s.type === 'end' ? [] : [s.to]
+
+export function destinations(doc: StudioDoc, scene: Scene) {
+  const chapter = doc.chapters?.find(c => c.start === scene.id)
+  return chapter ? [...edges(scene), chapter.an] : edges(scene)
+}
 
 function reachable(start: number[], next: (id: number) => number[]) {
   const seen = new Set<number>()
@@ -22,17 +28,17 @@ function reachable(start: number[], next: (id: number) => number[]) {
 }
 
 export function validate(doc: StudioDoc) {
-  const out: Issue[] = []
+  const out: Issue[] = chapterIssues(doc)
   const nodes = new Map(doc.scenes.map((s) => [s.id, s]))
   const incoming = new Map<number, number[]>()
   for (const s of doc.scenes) {
-    for (const to of edges(s)) {
+    for (const to of destinations(doc, s)) {
       const ids = incoming.get(to) ?? []
       ids.push(s.id)
       incoming.set(to, ids)
     }
   }
-  const visited = reachable([doc.scenes[0].id], (id) => (nodes.has(id) ? edges(nodes.get(id)!) : []))
+  const visited = reachable([doc.scenes[0].id], (id) => (nodes.has(id) ? destinations(doc, nodes.get(id)!) : []))
   const end = reachable(
     doc.scenes.filter((s) => s.type === 'end').map((s) => s.id),
     (id) => incoming.get(id) ?? [],

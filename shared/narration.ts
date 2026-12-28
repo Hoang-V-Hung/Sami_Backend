@@ -1,4 +1,4 @@
-import type { Book, Scene } from './model.ts'
+import { perspectives, type Book, type Scene } from './model.ts'
 
 export function bookQuestion(scene: Scene) {
   const answers = scene.options.map((option, i) => `Phương án ${i + 1}. ${option.text}`)
@@ -7,7 +7,7 @@ export function bookQuestion(scene: Scene) {
 
 export function narrationLines(story: Book) {
   const lines = new Set<string>()
-  for (const role of ['minh', 'an'] as const) {
+  for (const role of perspectives) {
     for (const chapter of story.handoffs) {
       for (const text of chapter[role]) lines.add(text)
     }

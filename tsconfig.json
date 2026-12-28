@@ -6,6 +6,7 @@
     "rootDir": ".",
     "outDir": "dist",
     "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": true,
     "types": [
       "node"
     ],
@@ -21,7 +22,6 @@
   },
   "include": [
     "src/**/*",
-    "voice/prepare.ts",
     "shared/**/*.ts"
   ],
   "exclude": [

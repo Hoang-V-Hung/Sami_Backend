@@ -1,0 +1,284 @@
+{
+  "id": "demo-feelings",
+  "topic": "emotion",
+  "summary": "An gấp bài thơ ngay trước giờ đọc. Minh muốn giúp, nhưng liệu An đang cần điều gì?",
+  "title": "Gọi tên cảm xúc",
+  "revision": 2,
+  "guide": [
+    "Nếu An được chọn, con đoán bạn ấy muốn ai ngồi cạnh?",
+    "Điều gì cho Minh biết An có thể đang hồi hộp? An còn có cảm xúc nào khác?",
+    "Thử thay câu “Có gì phải sợ” bằng một câu để An tự nói cảm xúc."
+  ],
+  "chapters": [
+    {
+      "title": "Tờ giấy gấp ba",
+      "opening": [
+        {
+          "bg": 2,
+          "lines": [
+            {"who":-1,"text":"Buổi đọc thơ sắp bắt đầu. Trong thư viện, Minh thấy An gấp tờ giấy đến lần thứ ba."},
+            {"who":0,"text":"An ơi, hôm qua cậu còn đọc cho tớ nghe cả bài mà?"},
+            {"who":1,"text":"Đông người quá… Tự nhiên tớ chẳng nhớ chữ nào."},
+            {"who":-1,"text":"An siết chặt tờ giấy. Cô Lan đang đợi ở phía cửa."}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Tay An run kìa. Mình hỏi thì có làm bạn ngại thêm không?",
+        "question": "Nếu là Minh, bạn sẽ nói gì?",
+        "branches": [
+          {
+            "answer": "Cậu đang hồi hộp à? Tớ ngồi cạnh nhé?",
+            "title": "Chiếc ghế bên cạnh",
+            "reply": {"who":1,"text":"Ừ. Tớ cứ nghe tim đập thình thịch."},
+            "thoughts": {
+              "minh": "An gật đầu rồi. Mình ngồi yên một lát vậy.",
+              "an": "Nói ra được hai chữ hồi hộp, mình đỡ ngượng hơn."
+            },
+            "transition": "Minh kéo ghế lại gần. An đặt bàn tay lên ngực, thở chậm một nhịp."
+          },
+          {
+            "answer": "Đưa đây, tớ đọc thay cậu luôn!",
+            "title": "Lời đề nghị vội",
+            "reply": {"who":1,"text":"Khoan, tớ vẫn muốn tự đọc mà."},
+            "thoughts": {
+              "minh": "Suýt nữa mình giành mất lượt của An.",
+              "an": "Mình sợ đọc sai, nhưng đây là bài thơ mình viết."
+            },
+            "transition": "Minh rút tay lại. An mở tờ giấy ra, vuốt phẳng từng nếp gấp."
+          },
+          {
+            "answer": "Có gì phải sợ, chỉ là đọc thơ thôi mà!",
+            "title": "Một nếp gấp nữa",
+            "reply": {"who":1,"text":"Với tớ thì khó thật đấy."},
+            "thoughts": {
+              "minh": "Hình như câu ấy làm An buồn. Mình cần nghe thêm.",
+              "an": "Mình muốn Minh tin là mình đang rất lo."
+            },
+            "transition": "Tờ giấy có thêm một nếp gấp. Minh nói khẽ rằng bạn xin lỗi vì đã coi nhẹ nỗi lo của An."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Bụng mình cứ thắt lại. Mình muốn đọc lắm, mà cứ nghĩ đến cả lớp là quên hết.",
+        "question": "An muốn cho Minh biết điều gì?",
+        "branches": [
+          {
+            "answer": "Tớ hồi hộp quá. Cậu ngồi đây với tớ một chút nhé?",
+            "title": "Nói tên nỗi lo",
+            "reply": {"who":0,"text":"Được. Tớ ngồi đây, khi nào cần thì gọi nhé."},
+            "thoughts": {
+              "minh": "Mình chỉ cần ở đây cũng giúp được An.",
+              "an": "May quá, mình không phải nghĩ ra cách giải quyết ngay."
+            },
+            "transition": "An dịch ba lô sang bên. Minh ngồi xuống chiếc ghế trống."
+          },
+          {
+            "answer": "Tớ không biết nữa. Tớ thấy tay lạnh và bụng cứ thắt lại.",
+            "title": "Cơ thể lên tiếng",
+            "reply": {"who":0,"text":"Tớ cũng từng như thế lúc thi chạy. Cậu muốn uống nước không?"},
+            "thoughts": {
+              "minh": "Mình kể một chút để An biết bạn không cô đơn.",
+              "an": "Mình chưa biết gọi tên cảm giác này, kể thế cũng được."
+            },
+            "transition": "An nhấp một ngụm nước. Lần này bạn nhận ra cả hai vai mình đang gồng lên."
+          },
+          {
+            "answer": "Cho tớ yên một lát nhé. Tí nữa tớ gọi cậu.",
+            "title": "Một phút yên lặng",
+            "reply": {"who":0,"text":"Ừ, tớ ở ngay kệ sách kia."},
+            "thoughts": {
+              "minh": "An cần một khoảng riêng. Mình vẫn ở đủ gần để nghe bạn gọi.",
+              "an": "Mình mừng vì Minh không hỏi dồn."
+            },
+            "transition": "Sau một phút yên tĩnh bên cửa sổ, An vẫy Minh quay lại."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Câu thơ bỏ dở",
+      "opening": [
+        {
+          "bg": 2,
+          "lines": [
+            {"who":-1,"text":"An đọc thử câu đầu cho Minh nghe. Đến chữ “mưa”, giọng bạn bỗng khựng lại."},
+            {"who":1,"text":"Hôm qua tớ đọc nhầm chữ này. Mấy bạn cười. Tớ cứ nhớ mãi."},
+            {"who":0,"text":"À, thì ra cậu cứ nhìn vào chữ đó."}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Chắc An vừa lo vừa xấu hổ. Mình có nên hỏi trước khi giúp không?",
+        "question": "Minh sẽ làm gì với chữ “mưa”?",
+        "branches": [
+          {
+            "answer": "Khi các bạn cười, cậu thấy ngượng phải không?",
+            "title": "Một câu hỏi nhỏ",
+            "reply": {"who":1,"text":"Ừ. Và hơi tức nữa, vì tớ đã tập lâu lắm."},
+            "thoughts": {
+              "minh": "Mình chỉ đoán được một phần thôi.",
+              "an": "Hoá ra mình vừa ngượng vừa tức. Hai điều cùng một lúc."
+            },
+            "transition": "An dùng bút chì vẽ một đám mây nhỏ cạnh chữ “mưa”."
+          },
+          {
+            "answer": "Để tớ nhắc luôn mỗi khi cậu dừng nhé!",
+            "title": "Khoảng lặng",
+            "reply": {"who":1,"text":"Tớ có lúc dừng để lấy hơi mà. Đợi tớ ra hiệu nhé."},
+            "thoughts": {
+              "minh": "Nếu cứ nhắc, mình có thể làm An rối hơn.",
+              "an": "Mình vẫn muốn được thử trước."
+            },
+            "transition": "Hai bạn thống nhất chỉ nhắc chữ khi An chạm vào mép giấy."
+          },
+          {
+            "answer": "Mình hỏi cô xem có thể tập ở một góc riêng không nhé?",
+            "title": "Một góc thư viện",
+            "reply": {"who":1,"text":"Ừ, cậu đi cùng tớ được không?"},
+            "thoughts": {
+              "minh": "Mình có thể đi cùng mà để An tự hỏi cô.",
+              "an": "Có Minh bên cạnh, mình dễ nói với cô hơn."
+            },
+            "transition": "Cô Lan chỉ cho hai bạn một góc khuất sau giá truyện tranh để tập thử."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Mình không chỉ sợ nói sai. Mình còn giận vì các bạn đã cười.",
+        "question": "An muốn thử cách nào trước?",
+        "branches": [
+          {
+            "answer": "Tớ vừa ngượng vừa giận. Cho tớ kể nốt chuyện hôm qua nhé.",
+            "title": "Hai cảm xúc",
+            "reply": {"who":0,"text":"Tớ đang nghe đây. Chuyện gì xảy ra tiếp?"},
+            "thoughts": {
+              "minh": "Để An kể xong rồi mình mới hỏi chuyện đọc thơ.",
+              "an": "Mình đã gọi đúng điều cứ mắc ở cổ."
+            },
+            "transition": "Kể xong, An thả lỏng bàn tay đang giữ chặt tờ giấy."
+          },
+          {
+            "answer": "Khi nào tớ chỉ vào chữ này thì cậu nhắc giúp nhé.",
+            "title": "Dấu hiệu riêng",
+            "reply": {"who":0,"text":"Được. Còn lúc cậu lấy hơi, tớ sẽ đợi."},
+            "thoughts": {
+              "minh": "Mình biết phải chờ dấu hiệu nào rồi.",
+              "an": "Mình có thể tự dừng và tự bắt đầu lại."
+            },
+            "transition": "An thử dừng một nhịp rồi đọc tiếp. Minh chờ đúng như đã hẹn."
+          },
+          {
+            "answer": "Tớ muốn nhờ cô giúp. Tớ chưa sẵn sàng đọc trước đông người.",
+            "title": "Nói với cô",
+            "reply": {"who":0,"text":"Mình cùng đến chỗ cô nhé. Cậu cứ nói theo cách của cậu."},
+            "thoughts": {
+              "minh": "Việc của mình là đi cùng An.",
+              "an": "Mình có thể nhờ người lớn khi thấy khó."
+            },
+            "transition": "An nói nhỏ với cô Lan về tiếng cười hôm qua. Cô lắng nghe và cùng An tìm một cách đọc dễ chịu hơn."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Đến lượt An",
+      "opening": [
+        {
+          "bg": 2,
+          "lines": [
+            {"who":-1,"text":"Tiếng vỗ tay vừa dứt. Cô Lan bước đến bên hai bạn."},
+            {"who":2,"text":"An có thể đọc một mình, đọc cùng bạn hoặc để lần sau. Con muốn chọn cách nào?"},
+            {"who":-1,"text":"An nhìn Minh. Tờ giấy vẫn nằm trong tay bạn."}
+          ]
+        }
+      ],
+      "minh": {
+        "thought": "Mình muốn cổ vũ An, nhưng người chọn cách đọc phải là An.",
+        "question": "Minh sẽ nói gì khi An nhìn sang?",
+        "branches": [
+          {
+            "answer": "Tớ sẽ ngồi ở hàng đầu. Cậu cứ nhìn sang nếu muốn nhé.",
+            "title": "Một gương mặt quen",
+            "reply": {"who":1,"text":"Ừ, tớ muốn thử đọc khổ đầu một mình."},
+            "thoughts": {
+              "minh": "Mình sẽ nhìn An và chờ bạn đọc hết.",
+              "an": "Mình vẫn run, nhưng mình muốn thử."
+            },
+            "transition": "An đọc hết khổ đầu. Đến chữ “mưa”, bạn dừng lại lấy hơi rồi tự đọc tiếp."
+          },
+          {
+            "answer": "Cậu có muốn tụi mình thay nhau đọc từng dòng không?",
+            "title": "Hai giọng đọc",
+            "reply": {"who":1,"text":"Có! Cậu đọc dòng đầu, tớ đọc dòng thứ hai nhé."},
+            "thoughts": {
+              "minh": "Mình thích cách An tự chia lượt.",
+              "an": "Đọc cùng nhau cũng là một cách kể bài thơ của mình."
+            },
+            "transition": "Hai giọng đọc nối nhau. Ở dòng cuối, cả hai cùng kéo dài tiếng “mưa”."
+          },
+          {
+            "answer": "Nếu hôm nay chưa muốn đọc, tớ nghe cậu tập sau cũng được.",
+            "title": "Lời hẹn sau giờ học",
+            "reply": {"who":1,"text":"Tớ sẽ xin cô để lần sau. Chiều nay mình tập nhé."},
+            "thoughts": {
+              "minh": "Mình vẫn muốn nghe bài thơ, lúc nào An thấy sẵn sàng.",
+              "an": "Dời lượt một lần không có nghĩa là mình bỏ cuộc."
+            },
+            "transition": "Cô Lan gật đầu. Cuối buổi, An mang bài thơ đến chiếc ghế cạnh cửa sổ như đã hẹn."
+          }
+        ]
+      },
+      "an": {
+        "thought": "Mình vẫn hơi lo. Mình được tự chọn mình muốn thử đến đâu.",
+        "question": "An muốn trả lời cô Lan thế nào?",
+        "branches": [
+          {
+            "answer": "Con muốn đọc một khổ trước ạ. Con xin cầm theo giấy.",
+            "title": "Một khổ thơ",
+            "reply": {"who":0,"text":"Tớ sẽ ngồi ngay chỗ cậu nhìn thấy."},
+            "thoughts": {
+              "minh": "An đã tự chọn được bước đầu tiên.",
+              "an": "Tay mình còn run nhưng mình đã tìm thấy dòng đầu."
+            },
+            "transition": "An nhìn vào giấy và đọc khổ đầu. Xong rồi, bạn mỉm cười với Minh."
+          },
+          {
+            "answer": "Con muốn đọc cùng Minh, nếu bạn đồng ý ạ.",
+            "title": "Mỗi người một dòng",
+            "reply": {"who":0,"text":"Tớ đồng ý. Cậu muốn bắt đầu trước chứ?"},
+            "thoughts": {
+              "minh": "An đã hỏi xem mình có muốn cùng đọc không.",
+              "an": "Có người chia lượt, mình thấy nhẹ cả người."
+            },
+            "transition": "An đọc câu đầu, Minh đón câu tiếp theo. Cả hai nghe rõ từng chữ của nhau."
+          },
+          {
+            "answer": "Hôm nay con muốn ngồi nghe. Lần sau con thử lại được không ạ?",
+            "title": "Một ngày khác",
+            "reply": {"who":0,"text":"Chiều nay tớ rảnh, nếu cậu muốn tập cùng."},
+            "thoughts": {
+              "minh": "Mình mừng vì An nói được điều bạn cần.",
+              "an": "Mình chưa sẵn sàng hôm nay và cô đã hiểu."
+            },
+            "transition": "Cô Lan giữ lượt cho buổi sau. An cất bài thơ vào sổ, lần này tờ giấy được để phẳng."
+          }
+        ]
+      }
+    }
+  ],
+  "endings": [
+    {
+      "title": "Một bước vừa sức",
+      "question": "Điều gì giúp An thử đọc dù vẫn còn hồi hộp?"
+    },
+    {
+      "title": "Cùng nhau cất tiếng",
+      "question": "Hai bạn đã hỏi ý nhau thế nào trước khi cùng đọc?"
+    },
+    {
+      "title": "Khi mình cần thêm thời gian",
+      "question": "Nếu một người bạn cần thêm thời gian, bạn muốn nói gì với bạn ấy?"
+    }
+  ]
+}

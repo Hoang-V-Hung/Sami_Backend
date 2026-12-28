@@ -7,12 +7,6 @@ import { StaffGuard } from './guards/staff.guard.js'
 export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
-  @Post('login')
-  @HttpCode(200)
-  login(@Body() input: unknown) {
-    return this.auth.login(input)
-  }
-
   @Post('staff/login')
   @UseGuards(StaffLoginGuard)
   @HttpCode(200)

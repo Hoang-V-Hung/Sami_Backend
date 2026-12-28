@@ -1,14 +1,20 @@
+import { samples } from '../../../shared/stories/index.js'
+import { validEducation, type Education } from '../../../shared/lessons.js'
+import { defaultTopic, isTopic, type Topic } from '../../../shared/topics.js'
 import { UnprocessableEntityException } from '@nestjs/common'
 import { fields } from '../../utils/dto/fields.js'
-import { validDocument, type StudioDoc } from '../../studio/domain/document.js'
+import { valid as validDocument } from '../../../shared/schema.js'
+import type { StudioDoc } from '../../../shared/model.js'
 
 interface CreateProjectDto {
   title: string
   summary: string
+  topic: Topic
 }
 
 export interface UpdateProjectDto extends Partial<CreateProjectDto> {
   revision: number
+  education?: Education
   doc?: StudioDoc
 }
 
@@ -32,24 +38,38 @@ function revision(value: unknown) {
   return value
 }
 
-export function parseCreate(input: unknown): CreateProjectDto {
-  fields(input, ['title', 'summary'])
+function topic(value: unknown): Topic {
+  if (!isTopic(value)) throw new UnprocessableEntityException('Chủ đề không hợp lệ.')
+  return value
+}
+
+export function parseCreate(input: unknown): CreateProjectDto & { template?: StudioDoc } {
+  fields(input, ['title', 'summary', 'topic', 'template'])
+  const sample = samples.find(s => s.id === input.template)
+  if (input.template !== undefined && !sample) throw new UnprocessableEntityException('Mẫu không hợp lệ.')
   return {
+    template: sample?.doc,
+    topic: input.topic === undefined ? defaultTopic : topic(input.topic),
     title: text(input.title, 'Tên kịch bản', 88),
     summary: text(input.summary, 'Tóm tắt', 1000),
   }
 }
 
 export function parseUpdate(input: unknown): UpdateProjectDto {
-  fields(input, ['revision', 'title', 'summary', 'doc'])
+  fields(input, ['revision', 'title', 'summary', 'topic', 'doc', 'education'])
   const update: UpdateProjectDto = { revision: revision(input.revision) }
   if (Object.keys(input).length === 1) throw new UnprocessableEntityException('Chưa có nội dung cập nhật.')
+  if (input.education !== undefined) {
+    if (!validEducation(input.education)) throw new UnprocessableEntityException('Vui lòng kiểm tra học liệu và đáp án trước khi lưu.')
+    update.education = input.education
+  }
   if (input.doc !== undefined) {
     if (!validDocument(input.doc)) throw new UnprocessableEntityException('Cấu trúc kịch bản không hợp lệ.')
     update.doc = input.doc
   }
   const title = input.title === undefined ? update.doc?.title : input.title
   if (title !== undefined) update.title = text(title, 'Tên kịch bản', 88)
+  if (input.topic !== undefined) update.topic = topic(input.topic)
   if (input.summary !== undefined) update.summary = text(input.summary, 'Tóm tắt', 1000)
   return update
 }

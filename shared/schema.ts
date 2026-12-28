@@ -64,7 +64,12 @@ function validCasting(casting: unknown) {
 
 export function valid(d: unknown): d is StudioDoc {
   return (
-    (object(d, 3) || (object(d, 4) && validCasting(d.casting))) &&
+    typeof d === 'object' && d !== null &&
+    object(d, 3 + Number('casting' in d) + Number('chapters' in d)) &&
+    (!('casting' in d) || validCasting(d.casting)) &&
+    (!('chapters' in d) || (Array.isArray(d.chapters) && between(d.chapters.length, 1, 16) &&
+      d.chapters.every(c => object(c, 3) && number(c.start) && number(c.minh) && number(c.an)) &&
+      new Set(d.chapters.flatMap(c => [c.start, c.minh, c.an])).size === 3 * d.chapters.length)) &&
     string(d.title) &&
     Array.isArray(d.guide) &&
     d.guide.length === 3 &&

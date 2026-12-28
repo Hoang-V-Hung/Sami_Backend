@@ -1,0 +1,12 @@
+.env
+.env.*
+.venv/
+.voice-models/
+.demo-data/
+.voice-check-*/
+.sound-originals/
+node_modules/
+dist/
+coverage/
+*.log
+**/__pycache__/

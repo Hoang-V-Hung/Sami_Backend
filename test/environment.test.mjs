@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
+import { familyDemoEnabled, voiceMode } from '../dist/src/config/settings.js'
 import { parseEnvironment } from '../dist/src/config/environment.js'
 import { createApplication } from '../dist/src/app.js'
 
@@ -49,4 +50,22 @@ test('refuses to start a Nest app with a malformed frontend origin', async () =>
   await assert.rejects(createApplication({
     adminOrigin: 'https://localhost:3001/private',
   }, true), /ADMIN_ORIGIN/)
+})
+
+test('speech defaults to the device on Vercel and to the Python engine on a local machine', () => {
+  assert.equal(voiceMode(undefined, '1'), 'device')
+  assert.equal(voiceMode(), 'local')
+  for (const mode of ['cloud', 'trial', 'server', 'device', 'local']) {
+    assert.equal(voiceMode(mode, '1'), mode)
+  }
+  assert.throws(() => voiceMode('unknown'), /VIENEU_MODE/)
+})
+
+test('family demo defaults to local only and accepts an explicit opt-in', () => {
+  assert.equal(familyDemoEnabled(), true)
+  assert.equal(familyDemoEnabled('false', 'development'), false)
+  assert.equal(familyDemoEnabled(undefined, 'production'), false)
+  assert.equal(familyDemoEnabled('', 'development', '1'), false)
+  assert.equal(familyDemoEnabled('true', 'production', '1'), true)
+  assert.throws(() => familyDemoEnabled('on'), /FAMILY_DEMO_ENABLED/)
 })

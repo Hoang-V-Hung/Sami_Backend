@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SETTINGS, type Settings } from '../config/settings.js'
 
-type Collection = 'studio' | 'staff' | 'family'
+type Collection = 'studio' | 'staff'
 
 @Injectable()
 export class JsonStore {

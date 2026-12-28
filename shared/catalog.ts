@@ -1,3 +1,5 @@
+import { actorNames } from './model.ts'
+
 // Stable profile IDs keep existing casts usable when changing synthesis engines.
 export const profiles = [
   { id: 'narrator', voice: 'Ngọc Linh', tone: 'Nữ miền Bắc · Kể chuyện' },
@@ -14,8 +16,8 @@ export const profiles = [
 export const voicePreview = 'Chào bạn, chúng mình cùng bắt đầu câu chuyện hôm nay nhé!'
 export const roles = [
   { who: -1, label: 'Người kể', defaultId: 'narrator' },
-  { who: 0, label: 'Minh', defaultId: 'bacnam' },
-  { who: 1, label: 'An', defaultId: 'namnam' },
-  { who: 2, label: 'Cô Lan', defaultId: 'teacher' },
+  { who: 0, label: actorNames[0], defaultId: 'bacnam' },
+  { who: 1, label: actorNames[1], defaultId: 'namnam' },
+  { who: 2, label: actorNames[2], defaultId: 'teacher' },
 ]
 export const speeds = [0.85, 0.95, 1, 1.05, 1.15]

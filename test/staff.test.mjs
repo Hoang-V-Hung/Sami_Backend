@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { bookDocument } from '../dist/shared/blue-chair/document.js'
+import { bookDocument } from '../dist/shared/story.js'
+import { bookQuestion } from '../dist/shared/narration.js'
 import { apiTest } from './api-fixtures.mjs'
 
 const checks = Array(6).fill(true)
@@ -86,7 +87,9 @@ apiTest('author, return for changes, approve, publish and retract with a permane
   const admin = await login(request, 'admin')
   const input = { title: '  Sau giờ học  ', summary: 'Câu chuyện mới' }
   await reviewer(projects, 'POST', input, 403)
-  const created = await editor(projects, 'POST', input)
+  await editor(projects, 'POST', { ...input, topic: 'unknown' }, 422)
+  const created = await editor(projects, 'POST', { ...input, topic: 'emotion' })
+  assert.equal(created.topic, 'emotion')
   const path = projects + '/' + created.id
   const publicPath = '/api/published/' + created.id
   assert.equal(created.doc.title, 'Sau giờ học')
@@ -99,7 +102,8 @@ apiTest('author, return for changes, approve, publish and retract with a permane
   await reviewer(path + '/submit', 'POST', { revision: 1 }, 403)
   assert.equal(created.doc.scenes.length, 1)
   await editor(path + '/submit', 'POST', { revision: 1 }, 422)
-  await editor(path, 'PUT', { revision: 1, doc: { ...bookDocument(), title: created.title } })
+  await editor(path, 'PUT', { revision: 1, topic: '__proto__' }, 422)
+  await editor(path, 'PUT', { revision: 1, topic: 'communication', doc: { ...bookDocument(), title: created.title } })
   const review = await editor(path + '/submit', 'POST', { revision: 2 })
   assert.equal(review.status, 'review')
   await editor(path, 'PUT', { revision: 3, title: 'Đang duyệt' }, 409)
@@ -130,6 +134,8 @@ apiTest('author, return for changes, approve, publish and retract with a permane
   assert.deepEqual(await guest(publicPath), saved.doc)
   const [publicProject] = await guest('/api/published')
   assert.equal(publicProject.id, live.id)
+  assert.equal(publicProject.topic, 'communication')
+  assert.equal(publicProject.cover, saved.doc.scenes[0].bg)
   assert.ok(!publicProject.note && !publicProject.history && !publicProject.doc)
   const owner = await login(request, 'admin')
   assert.deepEqual(await owner('/api/studio'), bookDocument())
@@ -253,9 +259,128 @@ apiTest('checks project visibility before rendering or serving cached voice line
   await guest('/api/speech', 'POST', input, 404)
   await admin('/api/speech', 'POST', { ...input, text: 'Câu khác' }, 422)
   assert.equal(await admin('/api/speech', 'POST', input), 'sample-voice')
-  const approved = await admin(path + '/approve', 'POST', { revision, checks })
+  await admin(path + '/approve', 'POST', { revision, checks }, 403)
+  const reviewer = await login(request, 'reviewer')
+  const approved = await reviewer(path + '/approve', 'POST', { revision, checks })
   const live = await admin(path + '/publish', 'POST', { revision: approved.revision })
   assert.equal(await guest('/api/speech', 'POST', input), 'sample-voice')
   await admin(path + '/unpublish', 'POST', { revision: live.revision })
   await guest('/api/speech', 'POST', input, 404)
 }, async () => Buffer.from('sample-voice'))
+
+apiTest('requires valid age, lesson and assessment for staff overrides', async ({ request }) => {
+  const { lessonFor } = await import('../dist/shared/lessons.js')
+  const editor = await login(request,'editor')
+  const reviewer = await login(request,'reviewer')
+  const admin = await login(request,'admin')
+  const [draft] = (await editor('/api/staff')).projects
+  const path = projects + '/' + draft.id
+  const education = { ...lessonFor('friendship', 12), minimumAge: 14, notice: 'Chi tiết riêng tư' }
+  const update = { revision: draft.revision, education }
+  await editor(path, 'PUT', { ...update, education: { ...education, minimumAge: 9 } }, 422)
+  await editor(path, 'PUT', { ...update, education: { ...education, after: [] } }, 422)
+  const saved = await editor(path, 'PUT', update)
+  const review = await editor(path + '/submit', 'POST', { revision: saved.revision })
+  const approved = await reviewer(path + '/approve', 'POST', { revision: review.revision, checks })
+  const live = await admin(path + '/publish', 'POST', { revision: approved.revision })
+  assert.deepEqual((await client(request)('/api/published'))[0].education, education)
+  const guest = client(request)
+  const { token } = await guest('/api/family/register', 'POST', { name:'Parent', identity:'the-parent', password:'parent123', guardian:true }, 201)
+  const student = { identity:'the-student', password:'student123' }
+  await client(request,token)('/api/family','PUT',{ action:'child', name:'Child', age:10, guardian:true, ...student })
+  const account = await guest('/api/login','POST',student)
+  await client(request,account.token)('/api/family','PUT',{ action:'begin', story:draft.id, revision:live.revision, assent:true },403)
+})
+
+apiTest('limits operations to admins, isolates private data and honors verified deletion requests', async ({ request }) => {
+  const guest = client(request)
+  const admin = await login(request, 'admin')
+  const route = '/api/staff/operations'
+  await guest(route, 'GET', undefined, 401)
+  for (const role of ['editor','reviewer']) {
+    const user = await login(request, role)
+    await user(route, 'GET', undefined, 403)
+    await user(route, 'PUT', { action: 'erase', id: 'x' }, 403)
+  }
+  const { token, profile } = await guest('/api/family/register', 'POST', { name: 'Private Name', identity: 'pilot123', password:'privatekey',guardian:true }, 201)
+  const parent = client(request,token)
+  const id = profile.id
+  const date = new Date(Date.now()+600000).toISOString()
+  await parent('/api/family', 'PUT', { action:'trial', date, repeat: true, agree: true })
+  await parent('/api/family','PUT',{ action:'support',reason:'Cần hướng dẫn sử dụng' })
+  const snapshot = await admin(route)
+  assert.doesNotMatch(JSON.stringify(snapshot), /Private Name|privatekey|pilot123|journeys|path|secret|recovery/)
+  await admin(route,'PUT',{ action:'complete',id,date },409)
+  await admin(route,'PUT',{ action:'confirm',id,date })
+  await admin(route,'PUT',{ action:'complete',id,date })
+  await admin(route,'PUT',{ action:'resolve',id:snapshot.tickets[0].id })
+  const result = await parent('/api/family')
+  assert.equal(result.trial.status,'done')
+  assert.equal(result.tickets[0].resolved,true)
+  await admin(route,'PUT',{ action:'erase',id },403)
+  await parent('/api/family','PUT',{ action:'delete' })
+  const after = await admin(route,'PUT',{ action:'erase',id })
+  assert.equal(after.users.length,0)
+  assert.equal(after.tickets.length,0)
+  assert.equal(after.log[0].action,'erase')
+  await parent('/api/family','GET',undefined,401)
+})
+
+apiTest('changing a staff role revokes existing sessions and blocks disabled accounts', async ({ request }) => {
+  const admin = await login(request, 'admin')
+  const route = '/api/staff/operations'
+  const guest = client(request)
+  const input = { action: 'employee', id: 'new-staff', role:'editor', password:'sample-staff' }
+  const credentials = { identity: input.id, password:input.password }
+  const users = await admin(route,'PUT',input)
+  assert.ok(!JSON.stringify(users).includes(input.password))
+  const signed = await guest('/api/staff/login','POST',credentials)
+  assert.equal(signed.user.role,'editor')
+  await admin(route,'PUT',{ ...input, role:'reviewer', password:'' })
+  await client(request,signed.token)('/api/staff','GET',undefined,401)
+  assert.equal((await guest('/api/staff/login','POST',credentials)).user.role,'reviewer')
+  await admin(route,'PUT',{ action:'lock', id:input.id })
+  await guest('/api/staff/login','POST',credentials,401)
+})
+
+apiTest('creates both demo stories only as drafts and never exposes them before review', async ({ request }) => {
+  const editor = await login(request, 'editor')
+  for (const template of ['demo-feelings','demo-listen']) {
+    const draft = await editor(projects, 'POST', { title: 'Mẫu thử', summary: 'Mẫu thử', template })
+    assert.equal(draft.status, 'draft')
+    assert.equal(draft.doc.chapters.length, 3)
+    assert.equal(draft.doc.scenes.filter(scene => scene.type === 'choice').length, 6)
+    assert.equal(draft.doc.scenes.filter(scene => scene.type === 'end').length, 3)
+    await editor(projects + '/' + draft.id + '/submit', 'POST', { revision: draft.revision })
+  }
+  assert.deepEqual(await client(request)('/api/published'), [])
+})
+
+apiTest('publishes both roles and authorizes only the reviewed speech for the project', async ({ request }) => {
+  const editor = await login(request, 'editor')
+  const reviewer = await login(request, 'reviewer')
+  const admin = await login(request, 'admin')
+  const guest = client(request)
+  const draft = await editor(projects,'POST',{title:'Đổi vai', summary:'Thử hai vai',template:'demo-feelings'})
+  const path = projects + '/' + draft.id
+  const broken = structuredClone(draft.doc)
+  broken.chapters[1].an = 500
+  await editor(path,'PUT',{ revision:1,doc:broken })
+  await editor(path+'/submit','POST',{ revision:2 },422)
+  await editor(path,'PUT',{ revision:2,doc:draft.doc })
+  await editor(path+'/submit','POST',{revision:3})
+  await reviewer(path+'/approve','POST',{revision:4,checks})
+  await admin(path+'/publish','POST',{revision:5})
+  const [card] = await guest('/api/published')
+  assert.equal(card.chapterCount,3)
+  assert.deepEqual(card.roleNames,['Minh','An'])
+  const doc = await guest('/api/published/' + draft.id)
+  for (const chapter of doc.chapters) {
+    for (const role of ['minh','an']) {
+      const choice = doc.scenes.find(s => s.id === chapter[role])
+      const input = {profile:'narrator',project:draft.id,text:bookQuestion(choice)}
+      assert.equal(await guest('/api/speech','POST',input),'voice')
+      await guest('/api/speech','POST',{...input,text:input.text+'!'},422)
+    }
+  }
+}, async () => Buffer.from('voice'))
