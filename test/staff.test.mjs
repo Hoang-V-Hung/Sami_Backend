@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { example } from '../shared/example.js'
+import { bookDocument } from '../dist/shared/blue-chair/document.js'
 import { apiTest } from './api-fixtures.mjs'
 
 const checks = Array(6).fill(true)
@@ -65,8 +65,8 @@ apiTest('staff sessions are separate from family access, expire on logout and re
   const reviewer = await login(request, 'reviewer')
   assert.equal((await reviewer('/api/staff')).user.name, 'Kiểm duyệt viên')
   const { projects: list, reports } = await editor('/api/staff')
-  assert.equal(list[0].title, 'Một chỗ ngồi trong nhóm')
-  assert.deepEqual(list.map((project) => project.status), ['draft', 'review'])
+  assert.equal(list[0].title, 'Chiếc ghế xanh')
+  assert.deepEqual(list.map((project) => project.status), ['draft'])
   assert.ok(list.every((p) => !p.doc && !p.history && p.sceneCount > 0 && Date.parse(p.updatedAt)))
   assert.deepEqual(reports, [])
   assert.deepEqual(await guest('/api/published'), [])
@@ -97,30 +97,33 @@ apiTest('author, return for changes, approve, publish and retract with a permane
   await reviewer(path, 'PUT', { revision: 1, title: 'Không được phép' }, 403)
   await admin(path + '/publish', 'POST', { revision: 1 }, 409)
   await reviewer(path + '/submit', 'POST', { revision: 1 }, 403)
-  const review = await editor(path + '/submit', 'POST', { revision: 1 })
+  assert.equal(created.doc.scenes.length, 1)
+  await editor(path + '/submit', 'POST', { revision: 1 }, 422)
+  await editor(path, 'PUT', { revision: 1, doc: { ...bookDocument(), title: created.title } })
+  const review = await editor(path + '/submit', 'POST', { revision: 2 })
   assert.equal(review.status, 'review')
-  await editor(path, 'PUT', { revision: 2, title: 'Đang duyệt' }, 409)
-  await editor(path + '/approve', 'POST', { revision: 2, checks }, 403)
+  await editor(path, 'PUT', { revision: 3, title: 'Đang duyệt' }, 409)
+  await editor(path + '/approve', 'POST', { revision: 3, checks }, 403)
   for (const invalid of [undefined, checks.slice(1), checks.with(1, false), checks.with(2, 1)]) {
-    await reviewer(path + '/approve', 'POST', { revision: 2, checks: invalid }, 422)
+    await reviewer(path + '/approve', 'POST', { revision: 3, checks: invalid }, 422)
   }
-  await reviewer(path + '/changes', 'POST', { revision: 2, note: '  ' }, 422)
+  await reviewer(path + '/changes', 'POST', { revision: 3, note: '  ' }, 422)
   const note = 'Đặt câu hỏi mở ở cảnh cuối.'
-  const edits = await reviewer(path + '/changes', 'POST', { revision: 2, note })
+  const edits = await reviewer(path + '/changes', 'POST', { revision: 3, note })
   assert.equal(edits.status, 'changes')
   assert.equal(edits.history[0].note, note)
   edits.doc.scenes.at(-1).lines[0].text = 'Bạn muốn nói gì với Minh?'
-  const saved = await editor(path, 'PUT', { revision: 3, doc: edits.doc, title: 'Lắng nghe bạn' })
+  const saved = await editor(path, 'PUT', { revision: 4, doc: edits.doc, title: 'Lắng nghe bạn' })
   assert.equal(saved.doc.title, saved.title)
   assert.equal(saved.title, 'Lắng nghe bạn')
-  await editor(path + '/submit', 'POST', { revision: 4 })
-  const approved = await reviewer(path + '/approve', 'POST', { revision: 5, checks })
+  await editor(path + '/submit', 'POST', { revision: 5 })
+  const approved = await reviewer(path + '/approve', 'POST', { revision: 6, checks })
   assert.equal(approved.status, 'approved')
-  await reviewer(path + '/publish', 'POST', { revision: 6 }, 403)
+  await reviewer(path + '/publish', 'POST', { revision: 7 }, 403)
   await guest(publicPath, 'GET', undefined, 404)
-  const live = await admin(path + '/publish', 'POST', { revision: 6, note: 'Nội bộ' })
+  const live = await admin(path + '/publish', 'POST', { revision: 7, note: 'Nội bộ' })
   assert.equal(live.status, 'published')
-  assert.equal(live.history.length, 7)
+  assert.equal(live.history.length, 8)
   assert.equal(live.history[0].at, live.updatedAt)
   assert.equal(live.history[0].actor, (await admin('/api/staff')).user.name)
   await restart()
@@ -129,12 +132,12 @@ apiTest('author, return for changes, approve, publish and retract with a permane
   assert.equal(publicProject.id, live.id)
   assert.ok(!publicProject.note && !publicProject.history && !publicProject.doc)
   const owner = await login(request, 'admin')
-  assert.deepEqual(await owner('/api/studio'), example())
+  assert.deepEqual(await owner('/api/studio'), bookDocument())
   assert.deepEqual(await owner(path), live)
-  await owner(path, 'PUT', { revision: 7, summary: 'Đã khoá' }, 409)
-  assert.equal((await owner(path + '/unpublish', 'POST', { revision: 7 })).status, 'approved')
+  await owner(path, 'PUT', { revision: 8, summary: 'Đã khoá' }, 409)
+  assert.equal((await owner(path + '/unpublish', 'POST', { revision: 8 })).status, 'approved')
   await guest(publicPath, 'GET', undefined, 404)
-  assert.equal((await owner(path + '/revise', 'POST', { revision: 8 })).status, 'draft')
+  assert.equal((await owner(path + '/revise', 'POST', { revision: 9 })).status, 'draft')
 })
 
 apiTest('rejects stale revisions and blocks invalid documents from entering review', async ({ request }) => {
@@ -232,7 +235,7 @@ apiTest('only editors and administrators can read, save and voice the standalone
   assert.equal(await editor('/api/speech', 'POST', input), 'studio-voice')
   for (const [user, status] of [[guest, 401], [reviewer, 403], [client(request, 'expired'), 401]]) {
     await user(path, 'GET', undefined, status)
-    await user(path, 'PUT', example(), status)
+    await user(path, 'PUT', bookDocument(), status)
     await user('/api/speech', 'POST', input, status)
   }
   assert.deepEqual(await admin(path), draft)
@@ -242,8 +245,9 @@ apiTest('only editors and administrators can read, save and voice the standalone
 apiTest('checks project visibility before rendering or serving cached voice lines', async ({ request }) => {
   const admin = await login(request, 'admin')
   const guest = client(request)
-  const { id, revision } = (await admin('/api/staff')).projects.find((p) => p.status === 'review')
-  const path = projects + '/' + id
+  const [draft] = (await admin('/api/staff')).projects
+  const path = projects + '/' + draft.id
+  const { id, revision } = await admin(path + '/submit', 'POST', { revision: draft.revision })
   const { doc } = await admin(path)
   const input = { project: id, profile: 'narrator', text: doc.scenes[0].lines[0].text }
   await guest('/api/speech', 'POST', input, 404)

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { story } from '../shared/story.js'
-import { validate, edges } from '../shared/branches.js'
-import { example } from '../shared/example.js'
-import { valid } from '../shared/schema.js'
-import { profiles, roles } from '../shared/catalog.js'
+import { story } from '../dist/shared/story.js'
+import { validate, edges } from '../dist/shared/branches.js'
+import { bookDocument } from '../dist/shared/blue-chair/document.js'
+import { valid } from '../dist/shared/schema.js'
+import { profiles, roles } from '../dist/shared/catalog.js'
 
 import { test } from 'node:test'
 
@@ -26,7 +26,7 @@ test('every role and choice reaches the final reflection after three chapters', 
   }
 })
 test('Studio opens older documents and validates reusable cast assignments on import', () => {
-  const doc = example()
+  const doc = bookDocument()
   assert.ok(valid(doc))
   assert.deepEqual(validate(doc), [])
   doc.casting = Object.fromEntries(

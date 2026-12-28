@@ -1,13 +1,11 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
-import { fileURLToPath } from 'node:url'
+import { backend } from '../config/paths.js'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
-const backend = basename(root) === 'dist' ? dirname(resolve(root)) : root
 const python = join(backend, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 const worker = join(backend, 'voice', 'worker.py')
 type Process = ChildProcessByStdio<Writable, Readable, null>

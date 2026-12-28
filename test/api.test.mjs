@@ -1,8 +1,8 @@
-import { profiles } from '../shared/catalog.js'
+import { profiles } from '../dist/shared/catalog.js'
 import assert from 'node:assert/strict'
 import { readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { example } from '../shared/example.js'
+import { bookDocument } from '../dist/shared/blue-chair/document.js'
 import { apiTest } from './api-fixtures.mjs'
 
 apiTest('serves uncached story data only under the Nest API prefix', async ({ request, save }) => {
@@ -51,7 +51,7 @@ apiTest(
     const { request, save } = await asEditor()
     const path = '/api/studio'
     const draft = await (await request(path)).json()
-    assert.deepEqual(draft, example())
+    assert.deepEqual(draft, bookDocument())
     draft.title = 'Chương mới'
     draft.scenes[0].lines[0].text = ''
     draft.scenes[0].to = 0
@@ -108,7 +108,7 @@ apiTest(
   async ({ asEditor }) => {
     const { request, save } = await asEditor()
     const path = '/api/speech'
-    const draft = example()
+    const draft = bookDocument()
     const profile = 'teacher'
     const text = 'Hôm nay lớp mình cùng vẽ một con đường nhé.'
     const sample = draft.scenes[0].lines[0]
@@ -174,7 +174,7 @@ apiTest('limits speech to loopback callers through Next, including cache hits', 
   const path = '/api/speech'
   const forwarded = { 'x-forwarded-for': '127.0.0.1, ::1', 'x-forwarded-host': 'localhost:3000' }
   assert.deepEqual(await (await request(path, { headers: forwarded })).json(), { enabled: true })
-  const draft = example()
+  const draft = bookDocument()
   const text = 'Lớp mình sẵn sàng rồi.'
   draft.scenes[0].lines[0].text = text
   await save('/api/studio', draft)

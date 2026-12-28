@@ -10,6 +10,7 @@ Mở PowerShell tại thư mục `be`. Để dùng giọng nói, cài Python 3.1
 npm.cmd ci
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 npm.cmd run voice:setup
+npm.cmd run voice:prepare
 npm.cmd run dev
 ```
 
@@ -124,9 +125,11 @@ Kiểm duyệt viên không xem được bản nháp, kể cả khi kịch bản
 
 ### Dữ liệu và giọng nói
 
-Máy chủ tạo dữ liệu mẫu khi chưa có tệp. Thay đổi được lưu vào `family.json`, `studio.json` và `staff.json` trong `DATA_DIR`. Bản minh họa dùng chung một hồ sơ gia đình và một kho kịch bản trên một tiến trình máy chủ. Câu trả lời riêng của trẻ không thuộc dữ liệu lưu qua `/family`.
+Máy chủ tạo một dự án mẫu *Chiếc ghế xanh* khi chưa có tệp. Hai góc nhìn Minh và An dùng chung ba chương tại `shared/blue-chair`. Studio chỉnh sửa một góc nhìn trong mỗi bản nháp. Tạo dự án mới sẽ mở một cảnh trống. Thay đổi được lưu vào `family.json`, `studio.json` và `staff.json` trong `DATA_DIR`. Bản minh họa dùng chung một hồ sơ gia đình và một kho kịch bản trên một tiến trình máy chủ. Câu trả lời riêng của trẻ không thuộc dữ liệu lưu qua `/family`.
 
-Chạy `npm.cmd run voice:setup` một lần có mạng để tạo `.venv`, tải [VieNeu-TTS](https://pypi.org/project/vieneu/) về `.voice-models` và kiểm tra một câu tiếng Việt. Khi khởi động, NestJS mở `voice/worker.py` và chuẩn bị câu mở đầu trong RAM. Tiến trình Python giữ mô hình trên CPU để đọc các câu tiếp theo. Quá trình đọc hoạt động ngoại tuyến. Không cần khóa API hoặc cổng Python riêng.
+Chạy `npm.cmd run voice:setup` một lần có mạng để tạo `.venv`, tải [VieNeu-TTS](https://pypi.org/project/vieneu/) về `.voice-models` và kiểm tra một câu tiếng Việt. Khi khởi động, NestJS mở `voice/worker.py` và chuẩn bị các câu mở đầu trong RAM. Tiến trình Python giữ mô hình trên CPU để đọc các câu tiếp theo. Quá trình đọc hoạt động ngoại tuyến. Không cần khóa API hoặc cổng Python riêng.
+
+Chạy `npm.cmd run voice:prepare` sau khi cài hoặc đổi nội dung *Chiếc ghế xanh* để chuẩn bị WAV theo giọng mặc định. Lần đầu mất vài phút trên CPU. Lệnh đọc kịch bản từ `shared/story.ts`, chỉ tạo các câu còn thiếu và lưu vào `.voice-models/stories` ngoài Git. Tên tệp phụ thuộc vào phiên bản mô hình, giọng và nguyên văn câu đọc. Có thể chạy lại nếu bị gián đoạn. Khi thiếu tệp, máy chủ vẫn tự đọc bằng VieNeu.
 
 `GET /api/speech` báo giọng đọc đã cài và bật qua `enabled`. `POST /api/speech` trả WAV. Nếu phải chờ quá 8 giây, giao diện gửi lại cùng yêu cầu sau mã 202 để nhận kết quả đang được tạo. Ví dụ lời người kể
 
@@ -140,7 +143,7 @@ Chạy `npm.cmd run voice:setup` một lần có mạng để tạo `.venv`, t�
 
 Với game, gửi `source` là `story` cho lời kể, `dialogue` cho lời nhân vật và `preview` cho câu nghe thử cố định. Câu đọc phải khớp kịch bản. Không gửi câu trả lời riêng của người chơi. Với Studio, bỏ `source` và gửi mã `project` nếu dùng kịch bản quản trị. Máy chủ kiểm tra quyền và đối chiếu văn bản với bản đã lưu trước khi trả âm thanh.
 
-`shared/catalog.js` quản lý giọng và vai mặc định. Tốc độ phát được chỉnh tại trình duyệt. Các yêu cầu giống nhau dùng chung một lượt tạo. Bộ nhớ tạm giữ tối đa 32 câu, không ghi âm thanh xuống đĩa. API giới hạn truy cập từ máy cục bộ, 320 ký tự mỗi câu, tối đa 4 yêu cầu tạo giọng khác nhau cùng lúc và 60 câu mới mỗi phút.
+`shared/catalog.ts` quản lý giọng và vai mặc định. Tốc độ phát được chỉnh tại trình duyệt. Các yêu cầu giống nhau dùng chung một lượt tạo. NestJS giữ tối đa 32 câu trong RAM. Lời của dự án và bản nháp Studio chỉ lưu trong RAM. Yêu cầu chuẩn bị trước kèm `Prefer: return=minimal` trả 204 khi sẵn sàng. Lúc phát, máy chủ kiểm tra lại quyền trước khi gửi âm thanh. API giới hạn truy cập từ máy cục bộ, 320 ký tự mỗi câu, tối đa 4 yêu cầu tạo giọng khác nhau cùng lúc và 60 câu mới mỗi phút.
 
 ## Kiểm thử và bản biên dịch
 

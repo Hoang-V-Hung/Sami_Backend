@@ -25,6 +25,11 @@ export class SpeechController {
         res.status(202)
         return { pending: true }
       }
+      // A speculative request only warms the cache. Playback still checks permissions.
+      if (request.get('prefer') === 'return=minimal') {
+        res.status(204)
+        return
+      }
       return new StreamableFile(audio, { type: 'audio/wav', length: audio.length })
     } finally {
       clearTimeout(timer)

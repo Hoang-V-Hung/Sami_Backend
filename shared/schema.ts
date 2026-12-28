@@ -1,4 +1,5 @@
-import { roles, profiles, speeds } from './catalog.js'
+import type { Scene, StudioDoc } from './model.ts'
+import { roles, profiles, speeds } from './catalog.ts'
 
 // The editor, JSON import and API share these structural constraints.
 // Empty strings and unlinked destinations are allowed in unfinished drafts.
@@ -9,15 +10,17 @@ export const kinds = {
   end: ['Suy ngẫm', 'heart'],
 }
 
-const object = (value, size) =>
+const object = (value: unknown, size: number): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === size
-const string = (value) => typeof value === 'string' && value.length <= 4000
-const number = (value) => Number.isSafeInteger(value) && value >= 0 && value < 100_000_000
-const actor = (value) => [0, 1, 2].includes(value)
-const between = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
-const unique = (items, key) => new Set(items.map((item) => item[key])).size === items.length
+const string = (value: unknown): value is string => typeof value === 'string' && value.length <= 4000
+const number = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < 100_000_000
+const actor = (value: unknown) => number(value) && [0, 1, 2].includes(value)
+const between = (n: unknown, min: number, max: number) =>
+  typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max
+const unique = <T>(items: T[], key: keyof T) => new Set(items.map((item) => item[key])).size === items.length
 
-function validScene(s) {
+function validScene(s: unknown): s is Scene {
   return (
     object(s, 9) &&
     number(s.id) &&
@@ -25,7 +28,7 @@ function validScene(s) {
     string(s.title) &&
     typeof s.type === 'string' &&
     Object.hasOwn(kinds, s.type) &&
-    [0, 1, 2].includes(s.bg) &&
+    actor(s.bg) &&
     number(s.to) &&
     string(s.question) &&
     Array.isArray(s.cast) &&
@@ -41,7 +44,7 @@ function validScene(s) {
   )
 }
 
-function validCasting(casting) {
+function validCasting(casting: unknown) {
   return (
     object(casting, roles.length) &&
     roles.every(({ who }) => {
@@ -52,13 +55,14 @@ function validCasting(casting) {
         entry.label.trim().length > 0 &&
         entry.label.length <= 24 &&
         profiles.some((profile) => profile.id === entry.profile) &&
+        typeof entry.rate === 'number' &&
         speeds.includes(entry.rate)
       )
     })
   )
 }
 
-export function valid(d) {
+export function valid(d: unknown): d is StudioDoc {
   return (
     (object(d, 3) || (object(d, 4) && validCasting(d.casting))) &&
     string(d.title) &&

@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common'
-import { example } from '../../shared/example.js'
+import { bookDocument } from '../../shared/blue-chair/document.js'
 import type { StaffUser } from '../auth/domain/staff-user.js'
 import { JsonStore } from '../database/json-store.service.js'
 import { validDocument, type StudioDoc } from './domain/document.js'
@@ -18,7 +18,7 @@ export class StudioService {
 
   load(user: StaffUser | undefined) {
     this.requireEditor(user)
-    return this.store.read<StudioDoc>('studio', example, validDocument)
+    return this.store.read<StudioDoc>('studio', bookDocument, validDocument)
   }
 
   save(user: StaffUser, doc: unknown) {

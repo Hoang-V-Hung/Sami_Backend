@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "voice:setup": "python voice/setup.py",
+    "voice:prepare": "tsx voice/prepare.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/main.js",
     "test": "npm run build && node --test --experimental-test-isolation=none test/*.test.mjs",

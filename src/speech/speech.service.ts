@@ -19,6 +19,7 @@ import { AuthService } from '../auth/auth.service.js'
 import { StaffService } from '../staff/staff.service.js'
 import { StudioService } from '../studio/studio.service.js'
 import { VieNeu } from './vieneu.js'
+import { preparedClip } from './prepared.js'
 
 const narration = narrationLines(story)
 const dialogue = dialogueLines(story)
@@ -55,13 +56,22 @@ export class SpeechService implements OnApplicationBootstrap {
 
   onApplicationBootstrap() {
     if (!this.settings.voiceEnabled || this.settings.render || !this.engine.installed()) return
-    const narrator = roles.find((role) => role.who === -1)
-    const cast = profiles.find((profile) => profile.id === narrator?.defaultId)
-    if (!cast) return
-    // Warm the engine without delaying Nest startup or writing a clip to disk.
-    void this.audio(cast.voice, String(story.spokenLines[0][1])).catch(() => {
+    // Keep startup work sequential so real requests can get ahead of it.
+    void this.warmOpenings().catch(() => {
       Logger.warn('Không khởi động được VieNeu. Kiểm tra bằng npm run voice:setup.', 'SpeechService')
     })
+  }
+
+  private async warmOpenings() {
+    const lines = story.chaptersByRole.minh[0].lines
+    for (const { text, who } of lines) {
+      const role = roles.find((item) => item.who === who)
+      const cast = profiles.find((item) => item.id === role?.defaultId)
+      if (cast && typeof text === 'string') await this.audio(cast.voice, text, true)
+    }
+    // Keep the model ready for custom casts and unscripted Studio previews too.
+    const narrator = profiles.find((profile) => profile.id === 'narrator')
+    if (narrator) await this.audio(narrator.voice, voicePreview)
   }
 
   enabled(req: Request) {
@@ -86,11 +96,15 @@ export class SpeechService implements OnApplicationBootstrap {
       : source === 'preview' ? text === voicePreview
       : doc?.scenes.some((scene) => scene.lines.some((line) => line.text === text))
     if (!allowed) throw new UnprocessableEntityException('Câu đọc phải khớp nguyên văn kịch bản đã lưu.')
-    return this.audio(cast.voice, text)
+    return this.audio(cast.voice, text, source === 'story' || source === 'dialogue')
   }
 
-  private async audio(voice: string, text: string) {
+  private async audio(voice: string, text: string, builtIn = false) {
     const key = JSON.stringify([voice, text])
+    if (builtIn && !this.settings.render && !this.cache.has(key) && !this.pending.has(key)) {
+      const clip = await preparedClip(voice, text)
+      if (clip) return this.remember(key, clip)
+    }
     const cached = this.cache.get(key)
     if (cached) return cached
     const active = this.pending.get(key)
@@ -106,12 +120,16 @@ export class SpeechService implements OnApplicationBootstrap {
     return job
   }
 
+  private remember(key: string, audio: Buffer) {
+    if (this.cache.size >= 32) this.cache.delete(this.cache.keys().next().value!)
+    this.cache.set(key, audio)
+    return audio
+  }
+
   private async createAudio(key: string, voice: string, text: string) {
     try {
       const audio = await (this.settings.render?.({ text, voice }) ?? this.engine.speak(text, voice))
-      if (this.cache.size >= 32) this.cache.delete(this.cache.keys().next().value!)
-      this.cache.set(key, audio)
-      return audio
+      return this.remember(key, audio)
     } catch (error) {
       if (error instanceof HttpException) throw error
       throw new BadGatewayException('VieNeu chưa tạo được giọng đọc. Bấm Nghe lại để thử lại.')

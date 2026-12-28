@@ -1,12 +1,9 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
-import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { backend } from './paths.js'
 import { parseEnvironment } from './environment.js'
 import { SETTINGS, type Settings } from './settings.js'
-
-const root = fileURLToPath(new URL('../../', import.meta.url))
-const backend = basename(root) === 'dist' ? dirname(resolve(root)) : root
 
 @Global()
 @Module({})

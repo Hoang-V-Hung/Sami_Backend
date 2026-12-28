@@ -19,6 +19,7 @@ os.environ.update(
 # Reserve stdout for line-delimited messages, including during SDK imports.
 output, sys.stdout = sys.stdout, sys.stderr
 import soundfile as sf
+import numpy as np
 from vieneu import Vieneu
 
 engine = Vieneu(backend="onnx")
@@ -27,8 +28,11 @@ sample_rate = engine.sample_rate
 
 def synthesize(text, voice):
     audio = engine.infer(text, voice=voice)
-    if not len(audio) or max(abs(audio.min()), abs(audio.max())) < 0.001:
+    # Keep a short lead-in for soft consonants, trimming only initial silence.
+    active = np.flatnonzero(np.abs(audio) >= 0.001)
+    if not active.size:
         raise ValueError("Empty speech")
+    audio = audio[max(0, active[0] - sample_rate // 50):]
     wav = io.BytesIO()
     sf.write(wav, audio, sample_rate, format="WAV", subtype="PCM_16")
     return wav.getvalue()

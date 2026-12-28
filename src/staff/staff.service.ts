@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { example } from '../../shared/example.js'
+import { newDocument } from '../../shared/document.js'
 import type { StaffUser } from '../auth/domain/staff-user.js'
 import type { Project, StaffState } from './domain/project.js'
 import { createProject, editProject, metadata, requireRole, transition } from './domain/workflow.js'
@@ -56,7 +56,7 @@ export class StaffService {
   create(user: StaffUser, input: unknown) {
     requireRole(user, 'editor')
     const { title, summary } = parseCreate(input)
-    const doc = { ...example(), title }
+    const doc = newDocument(title)
     return this.repository.update((state) => {
       const project = createProject(randomUUID(), doc, summary, user.name)
       state.projects.unshift(project)

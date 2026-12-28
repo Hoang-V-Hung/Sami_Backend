@@ -1,26 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { profiles, voicePreview } from '../shared/catalog.js'
-import { story } from '../shared/story.js'
-import { bookQuestion, narrationLines, shortEnding, shortQuestion, shortReflection } from '../shared/narration.js'
+import { profiles, voicePreview } from '../dist/shared/catalog.js'
+import { story } from '../dist/shared/story.js'
+import { bookQuestion, narrationLines } from '../dist/shared/narration.js'
 import { apiTest } from './api-fixtures.mjs'
 
 const path = '/api/speech'
-const opening = story.spokenLines[0][1]
+const opening = story.chaptersByRole.minh[0].lines[0].text
 const request = (text) => ({ source: 'story', profile: 'narrator', text })
 const allScenes = Object.values(story.chaptersByRole).flat()
 const choices = allScenes.filter((scene) => scene.type === 'choice')
 
-test('the two games allow narrator lines only, including full choice prompts', () => {
+test('both perspectives allow narrator lines only, including full choice prompts', () => {
   const allowed = narrationLines(story)
-  for (const [, text, who] of story.spokenLines) assert.equal(allowed.has(text), who === -1)
   for (const role of ['minh', 'an']) {
-    for (const text of story.effects[role]) assert.ok(allowed.has(text))
     for (const chapter of story.handoffs) {
       for (const text of chapter[role]) assert.ok(allowed.has(text))
     }
     for (const text of Object.values(story.afterthought[role]).flat()) assert.ok(!allowed.has(text))
-    for (const text of story.opts[role]) assert.ok(!allowed.has(text))
   }
   for (const scene of allScenes) {
     for (const line of scene.lines) {
@@ -35,9 +32,6 @@ test('the two games allow narrator lines only, including full choice prompts', (
     assert.ok(!allowed.has(scene.question))
     for (const option of scene.options) assert.ok(!allowed.has(option.text))
   }
-  assert.ok(allowed.has('Nếu là Minh, bạn sẽ làm gì?'))
-  assert.ok(allowed.has('Cảm ơn bạn đã thử nhìn câu chuyện qua đôi mắt của An.'))
-  assert.ok(allowed.has('Minh có thể đang cảm thấy thế nào? Mỗi người có thể cảm thấy khác nhau.'))
   assert.ok([...allowed].every((line) => typeof line === 'string' && line.length > 0 && line.length <= 320))
 })
 
@@ -49,11 +43,7 @@ apiTest(
   'guest narration accepts scripted prompts, rejects personal input and shares local rate limits',
   async ({ save }) => {
     const header = { origin: 'http://localhost:3000' }
-    const valid = [
-      opening, shortQuestion('An'), story.effects.minh[2], shortReflection, shortEnding('Minh'),
-      story.handoffs[1].an[2], bookQuestion(choices[0]), bookQuestion(choices.at(-1)),
-      story.chaptersByRole.minh[0].lines[0].text, story.chaptersByRole.an.at(-1).lines[0].text,
-    ]
+    const valid = [...narrationLines(story)].slice(0, 10)
     for (const text of valid) {
       const response = await save(path, request(text), header)
       assert.equal(response.status, 200)
@@ -61,14 +51,14 @@ apiTest(
       assert.equal(await response.text(), profiles.find((p) => p.id === 'narrator').voice + '/' + text)
     }
     for (const text of [
-      story.spokenLines[1][1], story.spokenLines[2][1], story.afterthought.minh[4][0],
-      story.guides[0], choices[0].question, choices[0].options[0].text,
+      story.chaptersByRole.minh[0].lines[1].text, story.chaptersByRole.minh[0].lines[2].text, story.afterthought.minh[4][0],
+      story.bookGuide[0], choices[0].question, choices[0].options[0].text,
       'Câu do người chơi nhập', opening + ' ', opening + ' Thêm câu khác.', 'x'.repeat(321),
     ]) {
       assert.equal((await save(path, request(text))).status, 422)
     }
     for (const extra of [
-      { profile: 'constructor' }, { source: 'other' }, { project: 'cuon-so' }, { token: 'x' }, { who: -1 },
+      { profile: 'constructor' }, { source: 'other' }, { project: 'chiec-ghe-xanh' }, { token: 'x' }, { who: -1 },
     ]) {
       assert.equal((await save(path, { ...request(opening), ...extra })).status, 422)
     }
@@ -77,8 +67,8 @@ apiTest(
     assert.equal((await save(path, request(opening), { 'x-forwarded-for': '192.0.2.1' })).status, 503)
     const alt = { ...request(opening), profile: 'teacher' }
     assert.equal(await (await save(path, alt)).text(), profiles.find((p) => p.id === 'teacher').voice + '/' + opening)
-    assert.equal((await save(path, request(shortQuestion('Minh')))).status, 200)
-    assert.equal((await save(path, request(shortEnding('An')))).status, 200)
+    assert.equal((await save(path, request(bookQuestion(choices[0])))).status, 200)
+    assert.equal((await save(path, request(bookQuestion(choices.at(-1))))).status, 200)
     assert.equal((await save(path, request(opening))).status, 200)
     for (const text of [...narrationLines(story)].filter((line) => !valid.includes(line)).slice(0, 47)) {
       assert.equal((await save(path, { ...request(text), profile: 'bacnu' })).status, 200)
@@ -88,9 +78,24 @@ apiTest(
   async ({ voice, text }) => Buffer.from(voice + '/' + text),
 )
 
+let prepared = 0
+apiTest('prepares only valid lines, without sending WAV bytes before playback', async ({ save }) => {
+  const headers = { prefer: 'return=minimal' }
+  assert.equal((await save(path, request('Tự nhập nội dung'), headers)).status, 422)
+  const result = await save(path, request(opening), headers)
+  assert.equal(result.status, 204)
+  assert.equal(await result.text(), '')
+  assert.equal((await save(path, { text: opening, profile: 'narrator' }, headers)).status, 401)
+  assert.equal(await (await save(path, request(opening))).text(), 'prepared')
+  assert.equal(prepared, 1)
+}, async () => {
+  prepared++
+  return Buffer.from('prepared')
+})
+
 let generated = 0
 apiTest('accepts only scripted dialogue and a fixed preview, coalescing concurrent requests', async ({ save }) => {
-  const line = { source: 'dialogue', text: story.spokenLines[1][1], profile: 'bacnam' }
+  const line = { source: 'dialogue', text: story.chaptersByRole.minh[0].lines[1].text, profile: 'bacnam' }
   const responses = await Promise.all([save(path, line), save(path, line)])
   for (const response of responses) assert.equal(response.status, 200)
   assert.equal(generated, 1)

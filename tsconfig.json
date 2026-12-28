@@ -5,8 +5,7 @@
     "target": "ES2023",
     "rootDir": ".",
     "outDir": "dist",
-    "allowJs": true,
-    "checkJs": false,
+    "rewriteRelativeImportExtensions": true,
     "types": [
       "node"
     ],
@@ -20,7 +19,8 @@
   },
   "include": [
     "src/**/*",
-    "shared/**/*.js"
+    "voice/prepare.ts",
+    "shared/**/*.ts"
   ],
   "exclude": [
     "node_modules",
