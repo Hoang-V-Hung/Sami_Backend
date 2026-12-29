@@ -57,6 +57,7 @@ interface Common extends Reader {
   demo?: boolean
   saved: string[]
   notifications: boolean
+  seen?: string[]
   tickets: { id: string; reason: string; at: string; resolved: boolean }[]
 }
 export interface ParentView extends Common {
@@ -85,6 +86,7 @@ export type Action =
   | { action: 'child'; name: string; age: number; identity: string; password: string; guardian: boolean }
   | { action: 'access'; child: string; password: string }
   | { action: 'consent'; child: string; allow: boolean }
+  | { action: 'read'; ids: string[] }
   | { action: 'withdraw' }
   | { action: 'share' | 'notifications'; enabled: boolean }
   | { action: 'delete'; child?: string }

@@ -3,6 +3,7 @@ export interface Settings {
   host: string
   port: number
   dataDir: string
+  databaseUrl?: string | null
   frontendOrigin: string
   adminOrigin: string
   familyDemo: boolean

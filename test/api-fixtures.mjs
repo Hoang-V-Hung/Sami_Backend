@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+// The suite uses only temporary file stores and its own accounts, regardless of local .env.
+for (const role of ['EDITOR','REVIEWER','ADMIN']) process.env['STAFF_' + role + '_PASSWORD'] = '12giay-demo'
+
 const { createApplication } = process.execArgv.includes('tsx')
   ? await import('../src/app.ts')
   : await import('../dist/src/app.js')
 
-export function apiTest(name, run, render, frontendOrigin = 'http://localhost:3000', voiceMode = 'local') {
+export function apiTest(name, run, render, frontendOrigin = 'http://localhost:30002', voiceMode = 'local') {
   test(name, async () => {
     const prefix = join(tmpdir(), '12giay-test-')
     const dir = await mkdtemp(prefix)
@@ -15,7 +18,7 @@ export function apiTest(name, run, render, frontendOrigin = 'http://localhost:30
     async function restart({ familyDemo } = {}) {
       await app?.close()
       app = await createApplication({
-        dataDir: dir,
+        dataDir: dir, databaseUrl: null,
         familyDemo,
         voiceMode,
         voiceEnabled: Boolean(render) || ['trial', 'device'].includes(voiceMode),

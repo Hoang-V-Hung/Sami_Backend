@@ -112,7 +112,7 @@ apiTest(
 
 
 apiTest('allows configured Next frontend origins and CORS preflight', async ({ request, save }) => {
-  for (const origin of ['http://localhost:3000', 'http://127.0.0.1:3000',
+  for (const origin of ['http://localhost:30002', 'http://127.0.0.1:30002',
                         'http://localhost:3001', 'http://127.0.0.1:3001']) {
     const headers = { origin, 'access-control-request-method': 'POST' }
     const preflight = await request('/api/staff/login', { method: 'OPTIONS', headers })
@@ -130,7 +130,7 @@ apiTest('allows configured Next frontend origins and CORS preflight', async ({ r
 
 apiTest('rejects staff sign-ins from local player pages', async ({ save }) => {
   const input = { identity: 'bientap', password: '12giay-demo' }
-  for (const origin of ['http://localhost:3000', 'http://127.0.0.1:3000']) {
+  for (const origin of ['http://localhost:30002', 'http://127.0.0.1:30002']) {
     const result = await save('/api/staff/login', input, { origin })
     assert.equal(result.status, 403)
     assert.ok(!(await result.json()).token)
@@ -150,7 +150,7 @@ apiTest('rejects staff sign-ins from a custom player origin', async ({ save }) =
 apiTest('limits speech to loopback callers through Next, including cache hits', async ({ asEditor }) => {
   const { request, save } = await asEditor()
   const path = '/api/speech'
-  const forwarded = { 'x-forwarded-for': '127.0.0.1, ::1', 'x-forwarded-host': 'localhost:3000' }
+  const forwarded = { 'x-forwarded-for': '127.0.0.1, ::1', 'x-forwarded-host': 'localhost:30002' }
   assert.deepEqual(await (await request(path, { headers: forwarded })).json(), { enabled: true })
   const draft = bookDocument()
   const text = 'Lớp mình sẵn sàng rồi.'

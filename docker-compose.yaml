@@ -1,0 +1,37 @@
+name: sami
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sami
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run db:local first}
+      SAMI_PASSWORD: ${SAMI_PASSWORD:?Missing app password}
+      GATEWAY_PASSWORD: ${GATEWAY_PASSWORD:?Missing gateway password}
+    ports:
+      - "127.0.0.1:${DATABASE_PORT:-55432}:5432"
+    volumes:
+      - sami_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d sami"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  postgrest:
+    image: postgrest/postgrest:v14.1
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${POSTGREST_PORT:-53001}:3000"
+    environment:
+      PGRST_DB_URI: postgres://sami_gateway:${GATEWAY_PASSWORD}@postgres:5432/sami
+      PGRST_DB_SCHEMAS: sami_api
+      PGRST_DB_ANON_ROLE: sami_reader
+      PGRST_DB_MAX_ROWS: 100
+      PGRST_DB_POOL: 4
+volumes:
+  sami_data:

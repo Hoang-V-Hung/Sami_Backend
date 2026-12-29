@@ -1,8 +1,8 @@
 import { story, bookDocument } from '../../../../shared/story.js'
 import { names } from '../../../auth/domain/staff-user.js'
 import type { StaffState } from '../../../staff/infrastructure/persistence/staff.repository.js'
-import { createProject } from '../../../staff/domain/workflow.js'
-import { reasons } from '../../../staff/dto/report.dto.js'
+import { createProject } from '../../../projects/domain/workflow.js'
+import { reasons } from '../../../content-reports/dto/report.dto.js'
 
 export function seedStaff(now: number): StaffState {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString()

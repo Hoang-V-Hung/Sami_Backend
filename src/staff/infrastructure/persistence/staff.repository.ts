@@ -4,7 +4,7 @@ import { JsonStore } from '../../../database/json-store.service.js'
 import { seedStaff } from '../../../database/seeds/document/staff.seed.js'
 import { valid as validDocument } from '../../../../shared/schema.js'
 import type { Project, Report } from '../../../../shared/project.js'
-import { reasons } from '../../dto/report.dto.js'
+import { reasons } from '../../../content-reports/dto/report.dto.js'
 
 export interface StaffState {
   projects: Project[]

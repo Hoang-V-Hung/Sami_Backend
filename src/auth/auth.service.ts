@@ -1,9 +1,12 @@
+import { SETTINGS, type Settings } from '../config/settings.js'
+import { SessionRepository } from '../session/infrastructure/persistence/session.repository.js'
+import { StaffAccountRepository } from '../employees/infrastructure/persistence/relational/repositories/staff-account.repository.js'
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { names, type StaffUser } from './domain/staff-user.js'
 import { parseLogin } from './dto/login.dto.js'
-import { FamilyStore } from '../game/family/store.js'
-import { Attempts, matches } from '../game/family/credentials.js'
+import { FamilyStore } from '../users/infrastructure/persistence/family.store.js'
+import { Attempts, digest, matches } from '../users/domain/credentials.js'
 
 export const builtins = new Map<string, StaffUser['role']>([
   ['bientap', 'editor'], ['kiemduyet', 'reviewer'], ['quantri', 'admin'],
@@ -13,11 +16,18 @@ export const builtins = new Map<string, StaffUser['role']>([
 export class AuthService {
   private readonly users = new Map<string, { user: StaffUser; expires: number }>()
   private readonly attempts = new Attempts()
-  constructor(@Inject(FamilyStore) private readonly store: FamilyStore) {}
+  private readonly sessions?: SessionRepository
+
+  constructor(@Inject(FamilyStore) private readonly store: FamilyStore,
+    @Inject(StaffAccountRepository) private readonly accounts: StaffAccountRepository,
+    @Inject(SessionRepository) sessions: SessionRepository, @Inject(SETTINGS) settings: Settings) {
+    if (settings.databaseUrl) this.sessions = sessions
+  }
 
   async loginStaff(input: unknown) {
     const { identity, password } = parseLogin(input)
     this.attempts.check(identity, 12)
+    let passwordHash: string | undefined
     let role = builtins.get(identity)
     const denied = () => new UnauthorizedException('Tài khoản hoặc mật khẩu không đúng.')
     if (role) {
@@ -25,14 +35,20 @@ export class AuthService {
       const expected = process.env['STAFF_' + role.toUpperCase() + '_PASSWORD'] || (local ? '12giay-demo' : '')
       if (!expected || password !== expected) throw denied()
     } else {
-      const employee = await this.store.transact(d => d.employees?.find(e => e.identity === identity), { readOnly: true })
+      const employee = this.sessions ? await this.accounts.credentials(identity) :
+        await this.store.transact(d => d.employees?.find(e => e.identity === identity), { readOnly: true })
       if (!employee || employee.disabled || !(await matches(password, employee.secret))) throw denied()
       role = employee.role
+      passwordHash = employee.secret
     }
     const user: StaffUser = { role, name: names.get(role)!, identity }
     const token = randomUUID()
-    for (const [id, session] of this.users) if (session.expires <= Date.now()) this.users.delete(id)
-    this.users.set(token, { user, expires: Date.now() + 8 * 3600_000 })
+    const expires = Date.now() + 8 * 3600_000
+    if (this.sessions) await this.sessions.issue(digest(token), user, expires, passwordHash)
+    else {
+      for (const [id, session] of this.users) if (session.expires <= Date.now()) this.users.delete(id)
+      this.users.set(token, { user, expires })
+    }
     return { token, user }
   }
 
@@ -40,8 +56,11 @@ export class AuthService {
     return /^Bearer (\S+)$/i.exec(header ?? '')?.[1] ?? ''
   }
 
-  lookup(header?: string) {
-    const session = this.users.get(this.token(header))
+  async lookup(header?: string) {
+    const token = this.token(header)
+    if (!token) return
+    if (this.sessions) return this.sessions.lookup(digest(token))
+    const session = this.users.get(token)
     return session && session.expires > Date.now() ? session.user : undefined
   }
 
@@ -49,8 +68,9 @@ export class AuthService {
     for (const [id, session] of this.users) if (session.user.identity === identity) this.users.delete(id)
   }
 
-  logout(header: string) {
-    this.users.delete(this.token(header))
+  async logout(header: string) {
+    if (this.sessions) await this.sessions.logout(digest(this.token(header)))
+    else this.users.delete(this.token(header))
     return { ok: true }
   }
 }

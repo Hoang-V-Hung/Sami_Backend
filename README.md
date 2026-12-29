@@ -2,6 +2,14 @@
 
 Ứng dụng NestJS 11 chạy trên Node.js từ 22.18.0. Một máy chủ phục vụ cổng người chơi và cổng quản trị. Mỗi tài khoản quản trị có một vai trò do máy chủ xác định.
 
+[Chạy thử năm vai trò, xem phạm vi và kết quả kiểm thử local](docs/local.md)
+
+## PostgreSQL và REST API
+
+[Kiến trúc và quản lý cơ sở dữ liệu](docs/database.md) · [Kế hoạch BE, User và Admin theo 161 chức năng](docs/roadmap.md)
+
+Máy phát triển dùng Docker Compose cho PostgreSQL và PostgREST. NestJS xử lý đăng nhập, phân quyền và các thao tác ghi. Cổng PostgREST cục bộ chỉ cho đọc danh mục đã phát hành.
+
 ## Triển khai bản demo trên Vercel
 
 Dùng repo `be`, thư mục gốc `./` và cấu hình mặc định của [NestJS trên Vercel](https://vercel.com/docs/frameworks/backend/nestjs). Đặt các biến dưới đây trong dự án API, thay hai tên miền bằng địa chỉ gốc của hai giao diện.
@@ -9,6 +17,12 @@ Dùng repo `be`, thư mục gốc `./` và cấu hình mặc định của [Nest
 ```dotenv
 FRONTEND_ORIGIN=https://choi.example.com
 ADMIN_ORIGIN=https://admin.example.com
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+FAMILY_DATA_KEY=
+STAFF_EDITOR_PASSWORD=
+STAFF_REVIEWER_PASSWORD=
+STAFF_ADMIN_PASSWORD=
+FAMILY_DEMO_ENABLED=false
 VIENEU_ENABLED=true
 VIENEU_MODE=trial
 ```
@@ -25,32 +39,33 @@ Biên tập viên chọn giọng, lưu nội dung trong Studio và nghe thử. S
 - `VIENEU_MODE=device` chỉ kiểm tra văn bản và quyền. Trình duyệt đọc bằng giọng tiếng Việt cài cục bộ nếu có. Chế độ này không dùng VieNeu.
 - Khi không đặt `VIENEU_MODE`, backend trên Vercel mặc định dùng `device`. Chọn `trial` hoặc `cloud` để đọc bằng VieNeu Cloud.
 
-Các tệp demo được ghi vào thư mục tạm `/tmp/12giay-demo`, bỏ qua `DATA_DIR`. [Vercel không duy trì thư mục tạm giữa các máy chủ](https://vercel.com/docs/functions/runtimes). Tài khoản mẫu, phiên trong bộ nhớ và tệp JSON chỉ phù hợp cho bản demo. Dùng cơ sở dữ liệu, lưu phiên dùng chung và tài khoản riêng trước khi lưu nội dung thật.
+Dùng PostgreSQL mà Vercel truy cập được và cấu hình TLS theo nhà cung cấp. Dùng URL kết nối trực tiếp tới DB đích khi chạy `npm run migration:run` trước khi deploy. Khai báo `DATABASE_URL` trong môi trường BE. Không sao chép địa chỉ Docker trên máy cá nhân lên Vercel. Đặt cùng `FAMILY_DATA_KEY` cho mọi instance kết nối cùng DB. Không chạy seed mẫu trên production. Dữ liệu từ thư mục tạm cũ hoặc DB local không tự chuyển lên môi trường này.
 
 ## Chạy trên máy cá nhân
 
-Mở PowerShell tại thư mục `be`. Để dùng giọng nói, cài Python 3.13 và bảo đảm lệnh `python` chạy được. Khi cài lần đầu, dùng lệnh sau để cài thư viện và tạo tệp cấu hình nếu chưa có.
+Mở Docker Desktop rồi chạy trong PowerShell tại thư mục `be`. Lệnh `db:local` bổ sung các biến local còn thiếu trong `.env` và chạy migration. Nếu cần ba bản nháp mẫu, chạy thêm `db:seed`. Python chỉ cần khi dùng VieNeu cục bộ.
 
 ```powershell
 npm.cmd ci
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
-npm.cmd run voice:setup
+npm.cmd run db:local
+npm.cmd run db:seed
 npm.cmd run dev
 ```
 
-Kiểm tra [API câu chuyện](http://127.0.0.1:4000/api/story). Khi API hoạt động, trình duyệt hiển thị nội dung mẫu dưới dạng JSON.
+Mở [Swagger](http://127.0.0.1:3000/api/docs), [OpenAPI JSON](http://127.0.0.1:3000/api/openapi.json) hoặc [danh mục xuất bản](http://127.0.0.1:3000/api/published). Danh mục mới sẽ trống tới khi quản trị viên xuất bản truyện. Cài VieNeu local bằng `npm.cmd run voice:setup` nếu cần.
 
 | Ứng dụng | Địa chỉ mặc định | Thư mục |
 | --- | --- | --- |
-| Người chơi và phụ huynh | [127.0.0.1:3000](http://127.0.0.1:3000) | [fe/user](../fe/user/README.md) |
+| Người chơi và phụ huynh | [127.0.0.1:30002](http://127.0.0.1:30002) | [fe/user](../fe/user/README.md) |
 | Quản trị, biên tập và kiểm duyệt | [127.0.0.1:3001](http://127.0.0.1:3001/signin) | [fe/admin/dashboard](../fe/admin/dashboard/README.md) |
-| API | [127.0.0.1:4000/api](http://127.0.0.1:4000/api/story) | `be` |
+| API | [127.0.0.1:3000/api/docs](http://127.0.0.1:3000/api/docs) | `be` |
 
 Hai ứng dụng giao diện chạy riêng. Cả ba tài khoản nhân sự đăng nhập trên cùng cổng 3001.
 
 ## Tài khoản gia đình dùng thử
 
-Mở [trang người chơi](http://127.0.0.1:3000/), chọn **Đăng nhập** và nhập một trong hai tài khoản sau. Trên form không có mật khẩu điền sẵn.
+Mở [trang người chơi](http://127.0.0.1:30002/), chọn **Đăng nhập** và nhập một trong hai tài khoản sau. Trên form không có mật khẩu điền sẵn.
 
 | Vai trò | Tên đăng nhập | Mật khẩu |
 | --- | --- | --- |
@@ -67,9 +82,9 @@ Bản chạy cục bộ bật sẵn tài khoản mẫu. Có thể tắt bằng `
 
 Phụ huynh đăng ký ở cổng người chơi, giữ mã khôi phục một lần rồi thêm hồ sơ con. Khi đăng xuất hoặc rút đồng ý, máy chủ thu hồi phiên. Hiệu lực phiên tối đa 8 giờ.
 
-Dữ liệu gia đình và tài khoản nhân sự bổ sung được mã hóa trong `DATA_DIR/families.enc`. Mật khẩu dùng scrypt với muối ngẫu nhiên. Chạy cục bộ lần đầu sẽ tạo `.family-key` khi chưa có khóa. Giữ lại đúng khóa để đọc dữ liệu cũ. Không ghi khóa vào Git, không thay khóa khi chưa chuyển đổi dữ liệu.
+Mỗi hồ sơ gia đình được mã hóa riêng. Mật khẩu đăng ký dùng scrypt với muối ngẫu nhiên. DB lưu giá trị băm của token. Cần giữ đúng khóa `FAMILY_DATA_KEY` khi chuyển máy hoặc phục hồi.
 
-Trên production, khai báo `FAMILY_DATA_KEY` gồm 64 ký tự hex ngẫu nhiên, cùng `STAFF_ADMIN_PASSWORD`, `STAFF_EDITOR_PASSWORD`, `STAFF_REVIEWER_PASSWORD` riêng biệt ở môi trường NestJS. Tài khoản gốc thiếu mật khẩu sẽ không đăng nhập được. Dùng HTTPS và kho bí mật khi triển khai. Không dùng dữ liệu trẻ thật với kho tệp của bản thử. Trên Vercel, vùng tạm không bảo đảm lưu bền hoặc nhất quán giữa nhiều phiên bản máy chủ.
+Trên production, khai báo `FAMILY_DATA_KEY` gồm 64 ký tự hex ngẫu nhiên, cùng `STAFF_ADMIN_PASSWORD`, `STAFF_EDITOR_PASSWORD`, `STAFF_REVIEWER_PASSWORD` riêng biệt ở môi trường NestJS. Tài khoản gốc thiếu mật khẩu sẽ không đăng nhập được. Dùng HTTPS và kho bí mật khi triển khai. Chỉ dùng hồ sơ giả để thử nghiệm.
 
 ### Đăng ký và đăng nhập qua API
 
@@ -87,7 +102,7 @@ Tên đăng nhập dài 4–32 ký tự, bắt đầu bằng chữ không dấu 
 
 ## Tài khoản nhân sự mẫu
 
-Mật khẩu chung là `12giay-demo`. Các tài khoản này dùng cho bản minh họa cục bộ. Không nhập thông tin cá nhân thật.
+Khi chạy local và chưa đặt biến mật khẩu tương ứng, mật khẩu mặc định là `12giay-demo`. Giá trị `STAFF_*_PASSWORD` đã cấu hình được ưu tiên. Các tài khoản này dùng cho bản minh họa cục bộ. Không nhập thông tin cá nhân thật.
 
 | Tên đăng nhập | Vai trò | Quyền chính |
 | --- | --- | --- |
@@ -95,14 +110,14 @@ Mật khẩu chung là `12giay-demo`. Các tài khoản này dùng cho bản min
 | `kiemduyet` | Kiểm duyệt viên | Xem kịch bản đã gửi duyệt, yêu cầu sửa, phê duyệt |
 | `quantri` | Quản trị viên | Quản trị tài khoản, hỗ trợ, xuất bản và thu hồi. Kiểm duyệt viên quyết định thẩm định |
 
-Đăng nhập quản trị chỉ nhận hai trường `identity` và `password`. Máy chủ từ chối yêu cầu có thêm trường `role`. Mỗi phiên có một token riêng trong bộ nhớ. Đăng xuất hoặc khởi động lại máy chủ sẽ kết thúc phiên tương ứng.
+Đăng nhập quản trị chỉ nhận hai trường `identity` và `password`. Máy chủ từ chối yêu cầu có thêm trường `role`. Phiên nhân sự được lưu trong PostgreSQL, có hiệu lực tối đa 8 giờ. Đăng xuất, khóa nhân sự hoặc đổi vai trò của tài khoản bổ sung sẽ thu hồi phiên tương ứng.
 
-Máy chủ chặn đăng nhập nhân sự từ trang người chơi qua `StaffLoginGuard`. Yêu cầu có `Origin` trùng với `FRONTEND_ORIGIN`, `http://localhost:3000` hoặc `http://127.0.0.1:3000` nhận HTTP 403. Có thể đăng nhập từ cổng quản trị hoặc gọi API trực tiếp như ví dụ bên dưới.
+Máy chủ chặn đăng nhập nhân sự từ trang người chơi qua `StaffLoginGuard`. Yêu cầu có `Origin` trùng với `FRONTEND_ORIGIN`, `http://localhost:30002` hoặc `http://127.0.0.1:30002` nhận HTTP 403. Có thể đăng nhập từ cổng quản trị hoặc gọi API trực tiếp như ví dụ bên dưới.
 
 Để thử đăng nhập và xem các kịch bản được phép truy cập, chạy trong cửa sổ PowerShell thứ hai.
 
 ```powershell
-$api = 'http://127.0.0.1:4000/api'
+$api = 'http://127.0.0.1:3000/api'
 $body = @{ identity = 'bientap'; password = '12giay-demo' } | ConvertTo-Json
 $session = Invoke-RestMethod -Method Post -Uri "$api/staff/login" -Body $body -ContentType 'application/json'
 $headers = @{ Authorization = "Bearer $($session.token)" }
@@ -117,15 +132,19 @@ Máy chủ đọc `be/.env` khi khởi động. Sau khi thay đổi, khởi đ�
 | Biến | Giá trị mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Tên máy hoặc IP lắng nghe |
-| `PORT` | `4000` | Cổng API, từ 1 đến 65535 |
-| `FRONTEND_ORIGIN` | `http://localhost:3000` | Địa chỉ ứng dụng người chơi |
+| `PORT` | `3000` | Cổng API, từ 1 đến 65535 |
+| `FRONTEND_ORIGIN` | `http://localhost:30002` | Địa chỉ ứng dụng người chơi |
 | `ADMIN_ORIGIN` | `http://localhost:3001` | Địa chỉ ứng dụng nhân sự |
-| `DATA_DIR` | `.demo-data` | Thư mục chứa JSON, đường dẫn tương đối tính từ `be` |
+| `DATABASE_URL` | Bắt buộc | Chuỗi kết nối PostgreSQL, chỉ cấu hình ở BE |
+| `FAMILY_DATA_KEY` | Bắt buộc | 64 ký tự hex để mã hóa và tra cứu hồ sơ |
+| `DATABASE_PORT` | 55432 | Cổng PostgreSQL cục bộ do Docker mở |
+| `POSTGREST_PORT` | 53001 | Cổng danh mục chỉ đọc trên máy cá nhân |
+| `SWAGGER_ENABLED` | Bật ở local | Đặt `false` để tắt. Tắt trên production và Vercel |
 | `VIENEU_ENABLED` | `true` | Đặt `false` để tắt API giọng nói |
 | `VIENEU_MODE` | `local` trên máy cá nhân, `device` trên Vercel | Các chế độ đọc trực tiếp gồm `cloud`, `trial`, `device`, `local`, `server` |
 | `VIENEU_API_KEY` | Trống | Chỉ cần cho `cloud`. Không đưa khóa vào Git |
 
-Hai địa chỉ giao diện chỉ gồm giao thức HTTP hoặc HTTPS, tên máy và cổng. Máy chủ cũng chấp nhận `127.0.0.1` trên cổng 3000 và 3001. Không đưa tệp `.env` lên Git.
+Hai địa chỉ giao diện chỉ gồm giao thức HTTP hoặc HTTPS, tên máy và cổng. Máy chủ cũng chấp nhận `127.0.0.1` trên cổng 30002 và 3001. Không đưa tệp `.env` lên Git.
 
 ## Cấu trúc mã nguồn
 
@@ -136,12 +155,12 @@ Các module tách theo nghiệp vụ, theo cách tổ chức của backend Trice
 | `src/main.ts`, `src/app.ts`, `src/app.module.ts` | Khởi tạo Nest, tiền tố API, CORS và các module |
 | `src/config` | Đọc, kiểm tra và chuẩn hóa cấu hình |
 | `src/auth` | Xác thực tài khoản, quản lý phiên, kiểm tra quyền truy cập bằng guard và lấy người dùng bằng decorator |
-| `src/database` | Đọc, ghi tệp JSON và tạo dữ liệu mẫu trong `seeds/document` |
+| `src/database` | Cấu hình TypeORM, khai báo entity, migration và seed |
+| `src/users`, `src/session`, `src/employees`, `src/roles` | Hồ sơ, phiên, nhân sự và phân quyền |
 | `src/game` | Câu chuyện mẫu và trạng thái gia đình |
 | `src/studio` | Bản nháp thử nghiệm độc lập và cấu trúc tài liệu |
-| `src/staff/domain` | Kịch bản, lịch sử và quy tắc chuyển trạng thái |
-| `src/staff/dto` | Kiểm tra dữ liệu tạo, sửa, duyệt và báo cáo |
-| `src/staff/infrastructure/persistence` | Đọc dữ liệu nhân sự và tuần tự hóa thao tác ghi |
+| `src/projects`, `src/topics` | Nội dung, phiên bản, chủ đề và quy trình kiểm duyệt |
+| `src/staff`, `src/content-reports`, `src/support`, `src/audit-logs` | Tổng quan, báo cáo, hỗ trợ và nhật ký |
 | `src/speech` | Phân vai, kiểm tra lời thoại và tạo âm thanh WAV |
 | `src/utils` | Bộ lọc lỗi, giới hạn dung lượng và kiểm tra dữ liệu chung |
 | `shared` | Dữ liệu câu chuyện, kiểm tra liên kết cảnh và danh mục giọng dùng chung với giao diện |
@@ -154,7 +173,18 @@ Các đường dẫn dưới đây dùng tiền tố `/api`. Khi gửi nội dun
 | Phương thức | Đường dẫn | Chức năng |
 | --- | --- | --- |
 | POST | `/login` | Đăng nhập trẻ em hoặc phụ huynh |
-| GET | `/story` | Lấy câu chuyện mẫu |
+| GET | `/topics` | Ba chủ đề dùng chung |
+| PATCH, DELETE | `/family/profile` | Sửa biệt danh hoặc avatar của mình, gửi yêu cầu xóa |
+| GET | `/family/children` | Phụ huynh xem danh sách con trong gia đình |
+| GET, PATCH, DELETE | `/family/children/:id` | Xem, sửa hồ sơ hoặc yêu cầu xóa con. DELETE trả 202 |
+| PUT | `/family/children/:id/consent`, `/family/children/:id/password` | Cho phép, thu hồi quyền hoặc đặt lại mật khẩu |
+| GET | `/staff/me`, `/staff/roles` | Phiên hiện tại, danh sách vai trò chỉ dành cho quản trị |
+| GET, POST | `/staff/employees` | Quản trị danh sách nhân sự bổ sung, tạo tài khoản |
+| GET, PATCH, DELETE | `/staff/employees/:identity` | Xem, đổi mật khẩu, vai trò, khóa hoặc xóa nhân sự bổ sung. Ba tài khoản gốc quản lý qua biến môi trường |
+| GET | `/staff/users?page=1&limit=30` | Danh sách tài khoản gia đình, giới hạn 100 mỗi trang |
+| GET, PATCH, DELETE | `/staff/users/:id` | Xem trạng thái, khóa hoặc mở, hoàn tất yêu cầu xóa đã xác thực |
+| GET | `/staff/projects` | Liệt kê kịch bản theo quyền |
+| DELETE | `/staff/projects/:id?revision=1` | Xóa mềm bản nháp đúng phiên bản. Lịch sử được giữ lại |
 | POST | `/family/children` | Phụ huynh đăng ký tài khoản cho học sinh |
 | POST | `/family/register`, `/family/recover`, `/family/logout` | Đăng ký phụ huynh, đổi mật khẩu bằng mã riêng, đăng xuất |
 | GET, PUT | `/family` | Đọc hồ sơ theo vai trò hoặc gửi một hành động theo `shared/family.ts`. Dùng Bearer token của gia đình |
@@ -193,7 +223,7 @@ Kiểm duyệt viên không xem được bản nháp, kể cả khi kịch bản
 
 ### Dữ liệu và giọng nói
 
-Máy chủ tạo một dự án mẫu *Chiếc ghế xanh* khi chưa có tệp. Bản nháp gốc của truyện này chỉnh sửa từng góc nhìn riêng. Studio lưu kịch bản nhiều chương qua `StudioDoc.chapters`. Mỗi chương liên kết một cảnh mở chung với hai cảnh lựa chọn theo vai. FE và BE dùng cùng quy tắc trong `shared/chapters.ts` và `shared/progress.ts` để phát lại và khôi phục tiến độ.
+Seed local tạo ba bản nháp nếu chưa có. `npm.cmd run db:demo` chỉ dùng để trình diễn trên Docker local. Lệnh mô phỏng quy trình duyệt ba mẫu nguyên bản. *Chiếc ghế xanh*, *Gọi tên cảm xúc* và *Lắng nghe để hiểu* đều có ba chương và hai vai. Studio lưu kịch bản nhiều chương qua `StudioDoc.chapters`. Mỗi chương liên kết một cảnh mở chung với hai cảnh lựa chọn theo vai. FE và BE dùng cùng quy tắc trong `shared/chapters.ts` và `shared/progress.ts` để phát lại và khôi phục tiến độ.
 
 ### Sửa truyện tích hợp
 
@@ -211,9 +241,9 @@ npm.cmd --prefix fe/user test
 
 Kịch bản soạn trực tiếp trong Studio đi theo quy trình lưu, duyệt và xuất bản của máy chủ. Thay đổi mẫu không ghi đè các dự án đã tạo.
 
-Dữ liệu nội dung dùng `studio.json` và `staff.json` trong `DATA_DIR`. Hệ thống gia đình dùng tệp riêng trên một tiến trình NestJS. Không nhập lại các cờ trong `family.json` cũ vì không xác định được chủ sở hữu.
+Các dự án, bản nháp thử và hồ sơ thật nằm trong PostgreSQL. Các tệp từ bản demo cũ không được tự động nhập vào cơ sở dữ liệu.
 
-Chạy `npm.cmd run voice:setup` một lần có mạng để tạo `.venv`, tải [VieNeu-TTS](https://pypi.org/project/vieneu/) về `.voice-models` và kiểm tra một câu tiếng Việt. Khi khởi động, NestJS mở `voice/worker.py` và chuẩn bị các câu mở đầu trong RAM. Tiến trình Python giữ mô hình trên CPU để đọc các câu tiếp theo. Quá trình đọc hoạt động ngoại tuyến. Không cần khóa API hoặc cổng Python riêng.
+Chạy `npm.cmd run voice:setup` một lần có mạng để tạo `.venv`, tải [VieNeu-TTS](https://pypi.org/project/vieneu/) về `.voice-models` và kiểm tra một câu tiếng Việt. Khi khởi động, NestJS mở `voice/worker.py` và chuẩn bị câu nghe thử trong RAM. Tiến trình Python giữ mô hình trên CPU để đọc các câu tiếp theo. Quá trình đọc hoạt động ngoại tuyến. Không cần khóa API hoặc cổng Python riêng.
 
 Để chạy VieNeu Python trên máy chủ riêng, cài VieNeu trên máy chủ NestJS có thể chạy tiến trình Python lâu dài. Đặt `VIENEU_MODE=server` và cấu hình chính xác hai tên miền giao diện. Máy chủ kiểm tra Origin của yêu cầu từ xa. Cần có cơ chế xác thực và giới hạn lưu lượng phù hợp khi mở dịch vụ ra bên ngoài.
 
@@ -221,13 +251,13 @@ Khi tạo giọng bằng Python, `GET /api/speech` báo giọng đọc đã cài
 
 ```json
 {
-  "source": "story",
+  "project": "chiec-ghe-xanh",
   "profile": "narrator",
   "text": "Nếu là Minh, bạn sẽ làm gì?"
 }
 ```
 
-Với game, gửi `source` là `story` cho lời kể, `dialogue` cho lời nhân vật và `preview` cho câu nghe thử cố định. Câu đọc phải khớp kịch bản. Không gửi câu trả lời riêng của người chơi. Với Studio, bỏ `source` và gửi mã `project` nếu dùng kịch bản quản trị. Máy chủ kiểm tra quyền và đối chiếu văn bản với bản đã lưu trước khi trả âm thanh.
+Đổi `project` và `text` thành mã thật và nguyên văn câu trong kịch bản đã lưu. Game dùng bản đã xuất bản. Studio gửi token nhân sự để nghe bản nháp, bỏ `project` khi dùng bản thử độc lập. Dùng `source` bằng `preview` cho câu nghe thử cố định. Không gửi câu trả lời riêng của người chơi.
 
 `shared/catalog.ts` quản lý giọng và vai mặc định. Tốc độ phát được chỉnh tại trình duyệt. Các yêu cầu giống nhau dùng chung một lượt tạo. NestJS giữ tối đa 32 câu trong RAM. Chế độ cloud và trial trả dữ liệu âm thanh trực tiếp cho trình duyệt. Trình duyệt có thể giữ tạm tối đa bốn câu và gửi `Prefer: validate-only` trước khi phát câu đã tải của một tài liệu. Máy chủ kiểm tra lại quyền cùng nội dung đã lưu rồi trả 204 mà không tạo giọng lần nữa. Yêu cầu chuẩn bị trước kèm `Prefer: return=minimal` trả 204 khi sẵn sàng. Lúc phát, máy chủ kiểm tra lại quyền trước khi gửi âm thanh. Chế độ `local` giới hạn truy cập từ máy cục bộ. Giới hạn tạo giọng là 320 ký tự mỗi câu, tối đa 4 yêu cầu tạo giọng khác nhau cùng lúc và 60 câu mới mỗi phút.
 
@@ -238,6 +268,7 @@ Với game, gửi `source` là `story` cho lời kể, `dialogue` cho lời nhâ
 | `npm.cmd run typecheck` | Kiểm tra TypeScript |
 | `npm.cmd run lint` | Kiểm tra mã nguồn bằng Oxlint |
 | `npm.cmd test` | Biên dịch và chạy bộ kiểm thử Node.js |
+| `npm.cmd run test:db` | Chạy thêm kiểm thử tích hợp trên PostgreSQL trong Docker |
 | `npm.cmd run build` | Biên dịch vào `dist` |
 | `npm.cmd start` | Chạy bản đã biên dịch |
 

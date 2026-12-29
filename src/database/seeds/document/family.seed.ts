@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { demoLogins, passwordHash } from '../../../game/family/credentials.js'
-import type { Records } from '../../../game/family/records.js'
+import { demoLogins, passwordHash } from '../../../users/domain/credentials.js'
+import type { Records } from '../../../users/domain/records.js'
 
 // Public examples from the README. The family exists only in the demo store.
 export async function seedDemoFamily(): Promise<Records> {

@@ -1,4 +1,8 @@
+import { InjectDataSource } from '@nestjs/typeorm'
+import type { DataSource } from 'typeorm'
+import { capability } from '../../roles/permission.js'
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -13,12 +17,18 @@ export type StaffRequest = Request & { staff: StaffUser }
 
 @Injectable()
 export class StaffGuard implements CanActivate {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(@InjectDataSource() private readonly db: DataSource, @Inject(AuthService) private readonly auth: AuthService) {}
 
-  canActivate(context: ExecutionContext) {
+  async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<StaffRequest>()
-    const user = this.auth.lookup(req.headers.authorization)
+    const user = await this.auth.lookup(req.headers.authorization)
     if (!user) throw new UnauthorizedException('Vui lòng đăng nhập lại vào Studio.')
+    const feature = Reflect.getMetadata(capability,context.getHandler()) as string | undefined
+    if (feature && user.role !== 'admin' && this.db.isInitialized) {
+      const action = feature === 'transition' ? req.params.action : feature
+      const [policy] = await this.db.query('SELECT blocked FROM roles WHERE code=$1',[user.role])
+      if (!policy || policy.blocked.includes(action)) throw new ForbiddenException('Quyền này đang tắt. Hãy liên hệ quản trị viên.')
+    }
     req.staff = user
     return true
   }

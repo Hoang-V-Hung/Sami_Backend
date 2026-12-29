@@ -24,7 +24,7 @@ export class RequestGuard implements CanActivate {
       throw new ForbiddenException('Yêu cầu phải xuất phát từ ứng dụng.')
     }
 
-    if (req.method === 'PUT' || req.method === 'POST') {
+    if (['PUT', 'POST', 'PATCH', 'DELETE'].includes(req.method)) {
       if (req.headers['transfer-encoding'] || Number(req.headers['content-length']) > 0) {
         if (!req.is('application/json')) {
           throw new UnsupportedMediaTypeException('Vui lòng gửi dữ liệu JSON.')

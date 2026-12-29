@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { VoiceClipRepository } from './infrastructure/persistence/relational/repositories/voice-clip.repository.js'
 import {
   BadGatewayException,
   HttpException,
@@ -17,7 +19,7 @@ import { story } from '../../shared/story.js'
 import { parseSpeech } from './dto/speech.dto.js'
 import { SETTINGS, type Settings } from '../config/settings.js'
 import { AuthService } from '../auth/auth.service.js'
-import { StaffService } from '../staff/staff.service.js'
+import { ProjectsService } from '../projects/projects.service.js'
 import { StudioService } from '../studio/studio.service.js'
 import { cloudVoices, VieNeuCloud } from './cloud.js'
 import { VieNeu } from './vieneu.js'
@@ -50,9 +52,10 @@ export class SpeechService implements OnApplicationBootstrap {
 
   constructor(
     @Inject(SETTINGS) private readonly settings: Settings,
+    @Inject(VoiceClipRepository) private readonly clips: VoiceClipRepository,
     @Inject(VieNeu) private readonly engine: VieNeu,
     @Inject(StudioService) private readonly studio: StudioService,
-    @Inject(StaffService) private readonly staff: StaffService,
+    @Inject(ProjectsService) private readonly staff: ProjectsService,
     @Inject(AuthService) private readonly auth: AuthService,
   ) {
     if (settings.voiceMode === 'trial' || settings.voiceMode === 'cloud') {
@@ -75,7 +78,7 @@ export class SpeechService implements OnApplicationBootstrap {
   }
 
   private async warmOpenings() {
-    const lines = story.chaptersByRole.minh[0].lines
+    const lines = this.settings.databaseUrl ? [] : story.chaptersByRole.minh[0].lines
     for (const { text, who } of lines) {
       const role = roles.find((item) => item.who === who)
       const cast = profiles.find((item) => item.id === role?.defaultId)
@@ -108,16 +111,19 @@ export class SpeechService implements OnApplicationBootstrap {
   }
 
   private async document(project: string | undefined, authorization?: string) {
-    const user = this.auth.lookup(authorization)
+    const user = await this.auth.lookup(authorization)
     if (project === undefined) return this.studio.load(user)
-    const sample = previewSample(project)
+    const sample = !this.settings.databaseUrl && previewSample(project)
     if (sample) return sample.doc
     if (user) return (await this.staff.project(user, project)).doc
-    return this.staff.publishedDocument(project)
+    return this.staff.publishedDocument(project, authorization)
   }
 
   async speak(req: Request, input: unknown) {
     const { source, profile, text, project } = parseSpeech(input)
+    if (this.settings.databaseUrl && (source === 'story' || source === 'dialogue')) {
+      throw new UnprocessableEntityException('Hãy chọn lời thoại từ kịch bản đã lưu.')
+    }
     const doc = source ? null : await this.document(project, req.headers.authorization)
     if (!this.enabled(req)) throw new ServiceUnavailableException('Máy chủ chưa bật VieNeu. Bạn vẫn có thể đọc trên màn hình.')
     const cast = profiles.find((item) => item.id === profile)
@@ -147,7 +153,7 @@ export class SpeechService implements OnApplicationBootstrap {
   }
 
   private async audio(voice: string, text: string) {
-    const key = JSON.stringify([voice, text])
+    const key = createHash('sha256').update(JSON.stringify([this.settings.voiceMode, voice, text])).digest('hex')
     const cached = this.cache.get(key)
     if (cached) return cached
     const active = this.pending.get(key)
@@ -171,8 +177,12 @@ export class SpeechService implements OnApplicationBootstrap {
 
   private async createAudio(key: string, voice: string, text: string) {
     try {
+      const persistent = this.settings.databaseUrl && !this.settings.render
+      const saved = persistent && await this.clips.read(key).catch(() => undefined)
+      if (saved) return this.remember(key, saved)
       const engine = this.cloud ?? this.engine
       const audio = await (this.settings.render?.({ text, voice }) ?? engine.speak(text, voice))
+      if (persistent) await this.clips.save(key, voice, audio).catch(() => undefined)
       return this.remember(key, audio)
     } catch (error) {
       if (error instanceof HttpException) throw error

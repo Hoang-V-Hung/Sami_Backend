@@ -26,7 +26,7 @@ function validateOrigin(key: 'FRONTEND_ORIGIN' | 'ADMIN_ORIGIN', origin: string)
 // Error messages identify the setting only. Environment values may include credentials.
 export function parseEnvironment(env: Environment, root: string) {
   const host = validateHost((env.HOST ?? '127.0.0.1').trim())
-  const port = (env.PORT ?? '4000').trim()
+  const port = (env.PORT ?? '3000').trim()
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     throw new Error('PORT phải là số nguyên từ 1 đến 65535.')
   }
@@ -36,7 +36,7 @@ export function parseEnvironment(env: Environment, root: string) {
   }
   const frontendOrigin = validateOrigin(
     'FRONTEND_ORIGIN',
-    (env.FRONTEND_ORIGIN ?? 'http://localhost:3000').trim(),
+    (env.FRONTEND_ORIGIN ?? 'http://localhost:30002').trim(),
   )
   const adminOrigin = validateOrigin('ADMIN_ORIGIN', (env.ADMIN_ORIGIN ?? 'http://localhost:3001').trim())
   return { host, port: Number(port), dataDir: resolve(root, dir), frontendOrigin, adminOrigin }

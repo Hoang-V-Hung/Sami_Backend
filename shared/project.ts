@@ -8,6 +8,7 @@ export interface StoryInfo {
   title: string
   summary: string
   topic?: Topic
+  topicTitle?: string
   education?: Education
 }
 
@@ -40,4 +41,7 @@ export interface Report {
   story?: string
   createdAt: string
   resolved: boolean
+  assigned?: string
+  decision?: 'review' | 'urgent' | 'safe'
+  decidedAt?: string
 }

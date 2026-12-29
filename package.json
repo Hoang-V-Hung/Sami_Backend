@@ -4,12 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "db:local": "node scripts/local-db.ts && docker compose up -d --wait postgres && npm run migration:run && docker compose up -d postgrest",
+    "migration:show": "tsx scripts/migrate.ts --show",
+    "migration:run": "tsx scripts/migrate.ts",
+    "migration:revert": "tsx scripts/migrate.ts --revert",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:demo": "tsx scripts/demo.ts",
+    "test:db": "npm run build && node --test test/postgres.integration.mjs",
     "dev": "tsx watch src/main.ts",
     "voice:setup": "python voice/setup.py",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/main.js",
     "test": "npm run build && node --test --experimental-test-isolation=none test/*.test.mjs",
-    "lint": "oxlint src test shared",
+    "lint": "oxlint src test shared scripts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -17,12 +24,17 @@
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.18",
     "@nestjs/platform-express": "^11.1.18",
+    "@nestjs/swagger": "^11.2.6",
+    "@nestjs/typeorm": "^11.0.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "typeorm": "^0.3.28"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "oxlint": "^1.88.0",
     "tsx": "^4.20.5",
     "typescript": "~6.0.3"

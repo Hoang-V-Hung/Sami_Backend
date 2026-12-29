@@ -1,3 +1,4 @@
+import { Permission } from '../roles/permission.js'
 import { Body, Controller, Get, Inject, Put, UseGuards } from '@nestjs/common'
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js'
 import type { StaffUser } from '../auth/domain/staff-user.js'
@@ -17,6 +18,7 @@ export class StudioController {
 
   @Put()
   @MaxBytes(2 * 1024 * 1024)
+  @Permission('edit')
   save(@CurrentUser() user: StaffUser, @Body() input: unknown) {
     return this.studio.save(user, input)
   }

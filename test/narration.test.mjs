@@ -42,7 +42,7 @@ apiTest('narration stays disabled when VieNeu is disabled', async ({ save }) => 
 apiTest(
   'guest narration accepts scripted prompts, rejects personal input and shares local rate limits',
   async ({ save }) => {
-    const header = { origin: 'http://localhost:3000' }
+    const header = { origin: 'http://localhost:30002' }
     const valid = [...narrationLines(story)].slice(0, 10)
     for (const text of valid) {
       const response = await save(path, request(text), header)

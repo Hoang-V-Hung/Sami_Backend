@@ -1,10 +1,16 @@
-import { All, Controller, Get, MethodNotAllowedException } from '@nestjs/common'
+import { ApiExcludeController } from '@nestjs/swagger'
+import { SETTINGS, type Settings } from '../config/settings.js'
+import { All, Controller, Get, Inject, MethodNotAllowedException, NotFoundException } from '@nestjs/common'
 import { story } from '../../shared/story.js'
 
+@ApiExcludeController()
 @Controller()
 export class GameController {
+  constructor(@Inject(SETTINGS) private readonly settings: Settings) {}
+
   @Get('story')
   story() {
+    if (this.settings.databaseUrl) throw new NotFoundException('Hãy chọn truyện đã xuất bản.')
     return story
   }
 

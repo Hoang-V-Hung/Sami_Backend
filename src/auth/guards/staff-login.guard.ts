@@ -8,8 +8,8 @@ export class StaffLoginGuard implements CanActivate {
 
   canActivate(context: ExecutionContext) {
     const { origin } = context.switchToHttp().getRequest<Request>().headers
-    if (origin === this.settings.frontendOrigin || origin === 'http://localhost:3000' ||
-        origin === 'http://127.0.0.1:3000') {
+    if (origin === this.settings.frontendOrigin || origin === 'http://localhost:30002' ||
+        origin === 'http://127.0.0.1:30002') {
       throw new ForbiddenException('Hãy đăng nhập nhân sự từ cổng quản trị.')
     }
     return true
