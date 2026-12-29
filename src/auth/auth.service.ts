@@ -4,6 +4,7 @@ import { StaffAccountRepository } from '../employees/infrastructure/persistence/
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { names, type StaffUser } from './domain/staff-user.js'
+import { staffSessionMs } from './staff-session.js'
 import { parseLogin } from './dto/login.dto.js'
 import { FamilyStore } from '../users/infrastructure/persistence/family.store.js'
 import { Attempts, digest, matches } from '../users/domain/credentials.js'
@@ -25,7 +26,7 @@ export class AuthService {
   }
 
   async loginStaff(input: unknown) {
-    const { identity, password } = parseLogin(input)
+    const { identity, password, remember } = parseLogin(input)
     this.attempts.check(identity, 12)
     let passwordHash: string | undefined
     let role = builtins.get(identity)
@@ -43,13 +44,13 @@ export class AuthService {
     }
     const user: StaffUser = { role, name: names.get(role)!, identity }
     const token = randomUUID()
-    const expires = Date.now() + 8 * 3600_000
+    const expires = Date.now() + staffSessionMs
     if (this.sessions) await this.sessions.issue(digest(token), user, expires, passwordHash)
     else {
       for (const [id, session] of this.users) if (session.expires <= Date.now()) this.users.delete(id)
       this.users.set(token, { user, expires })
     }
-    return { token, user }
+    return { token, user, remember }
   }
 
   private token(header?: string) {

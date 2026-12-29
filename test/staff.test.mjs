@@ -55,6 +55,40 @@ apiTest('staff identity determines the role and credentials never cross portals'
   }
 })
 
+apiTest('a remembered staff session needs its cookie and matching public ID until logout', async ({ request }) => {
+  const credentialsForAdmin = credentials('admin')
+  const signIn = (remember) => request('/api/staff/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3001' },
+    body: JSON.stringify({ ...credentialsForAdmin, remember }),
+  })
+  const ordinary = await signIn(false)
+  assert.equal(ordinary.headers.has('set-cookie'), false)
+  assert.ok((await ordinary.json()).token)
+  const login = await signIn(true)
+  assert.equal(login.status, 200)
+  const session = await login.json()
+  assert.ok(session.sessionId)
+  assert.equal(session.token, undefined)
+  const setCookie = login.headers.get('set-cookie')
+  assert.match(setCookie, /HttpOnly/i)
+  assert.match(setCookie, /SameSite=Strict/i)
+  assert.match(setCookie, /Max-Age=28800/i)
+  const cookie = setCookie.split(';')[0]
+  const authorization = 'Session ' + session.sessionId
+  const headers = { cookie, authorization }
+  const me = async (headers) => (await request('/api/staff/me', { headers })).status
+  assert.equal(await me(headers), 200)
+  assert.equal(await me({ cookie }), 401)
+  assert.equal(await me({ authorization }), 401)
+  assert.equal(await me({ cookie, authorization: 'Session unrelated' }), 401)
+  assert.equal(await me({ ...headers, origin: 'http://localhost:30002' }), 401)
+  const logout = await request('/api/staff/logout', { method: 'POST', headers })
+  assert.equal(logout.status, 200)
+  assert.match(logout.headers.get('set-cookie'), /Expires=Thu, 01 Jan 1970/i)
+  assert.equal(await me(headers), 401)
+})
+
 apiTest('staff sessions are separate from family access, expire on logout and reset on restart', async ({
   request, restart,
 }) => {

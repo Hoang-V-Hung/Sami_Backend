@@ -110,7 +110,7 @@ Khi chạy local và chưa đặt biến mật khẩu tương ứng, mật khẩ
 | `kiemduyet` | Kiểm duyệt viên | Xem kịch bản đã gửi duyệt, yêu cầu sửa, phê duyệt |
 | `quantri` | Quản trị viên | Quản trị tài khoản, hỗ trợ, xuất bản và thu hồi. Kiểm duyệt viên quyết định thẩm định |
 
-Đăng nhập quản trị chỉ nhận hai trường `identity` và `password`. Máy chủ từ chối yêu cầu có thêm trường `role`. Phiên nhân sự được lưu trong PostgreSQL, có hiệu lực tối đa 8 giờ. Đăng xuất, khóa nhân sự hoặc đổi vai trò của tài khoản bổ sung sẽ thu hồi phiên tương ứng.
+Đăng nhập quản trị nhận `identity`, `password` và tùy chọn `remember` kiểu boolean. Khi bật, trình duyệt nhận cookie HttpOnly và mã công khai `sessionId` để gửi trong tiêu đề `Authorization` dạng `Session <sessionId>` qua cổng quản trị. Khi tắt, API giữ định dạng token Bearer hiện có. Máy chủ từ chối yêu cầu có thêm trường `role`. Phiên nhân sự được lưu trong PostgreSQL, có hiệu lực tối đa 8 giờ. Đăng xuất, khóa nhân sự hoặc đổi vai trò của tài khoản bổ sung sẽ thu hồi phiên tương ứng.
 
 Máy chủ chặn đăng nhập nhân sự từ trang người chơi qua `StaffLoginGuard`. Yêu cầu có `Origin` trùng với `FRONTEND_ORIGIN`, `http://localhost:30002` hoặc `http://127.0.0.1:30002` nhận HTTP 403. Có thể đăng nhập từ cổng quản trị hoặc gọi API trực tiếp như ví dụ bên dưới.
 

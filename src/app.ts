@@ -2,6 +2,7 @@ import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { Request, Response, NextFunction } from 'express'
+import { applyStaffSession } from './auth/staff-session.js'
 import { AppModule } from './app.module.js'
 import { Incidents } from './settings/incidents.service.js'
 import { ApiErrors } from './utils/filters/api-errors.filter.js'
@@ -24,7 +25,8 @@ export async function createApplication(options: Partial<Settings> = {}, quiet =
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.locals.rememberedStaff = applyStaffSession(req, adminOrigin)
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     next()
