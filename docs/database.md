@@ -70,6 +70,20 @@ Mỗi tệp tạo bảng nằm trong `src/database/migrations`. Các thay đổi
 
 ## Kiểm thử và triển khai
 
+### Chuyển ba truyện mẫu từ Docker sang Neon cho bản demo
+
+Giữ nguyên `be/.env` với kết nối Docker. Trong PowerShell ở thư mục `be`, chạy `.\scripts\connect-neon.ps1` rồi copy URL trực tiếp từ Neon khi được nhắc. Kiểm tra đúng máy chủ và database `neondb`. Chạy `npm.cmd run migration:show` và hoàn tất các migration còn thiếu bằng `npm.cmd run migration:run`. Nếu đã kết nối và chạy migration trong cùng terminal, tiếp tục ngay với lệnh sau.
+
+```powershell
+npm.cmd run db:transfer
+```
+
+Kiểm tra máy chủ đích, tên và số lượng truyện. Enter để dừng, hoặc nhập `CHUYEN` để ghi. Lệnh giữ trạng thái đã xuất bản trong bản demo, lịch sử từng phiên bản và bộ đệm âm thanh khớp các câu trong truyện hoặc câu nghe thử chuẩn. Việc duyệt mẫu local là mô phỏng. Chỉ dùng cho DB demo. Chế độ `VIENEU_MODE=device` vẫn dùng giọng của trình duyệt.
+
+Không chạy `db:seed` trên đích trước khi chuyển. Lệnh bỏ qua bản trùng khớp, dừng nếu truyện đích khác với nguồn và không chuyển tài khoản, phiên hoặc dữ liệu gia đình. Một giao dịch ghi toàn bộ danh mục. Nếu mất kết nối, kiểm tra lại `SELECT id, title, revision FROM sami_api.published;` trên Neon trước khi thử lại. Đóng terminal sau khi xong để tránh dùng nhầm URL online khi phát triển local.
+
+### Kiểm thử database
+
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint

@@ -44,11 +44,14 @@ function topic(value: unknown): Topic {
 }
 
 export function parseCreate(input: unknown): CreateProjectDto & { template?: StudioDoc } {
-  fields(input, ['title', 'summary', 'topic', 'template'])
+  fields(input, ['title', 'summary', 'topic', 'template', 'doc'])
   const sample = samples.find(s => s.id === input.template)
   if (input.template !== undefined && !sample) throw new UnprocessableEntityException('Mẫu không hợp lệ.')
+  if (input.doc !== undefined && (sample || !validDocument(input.doc))) {
+    throw new UnprocessableEntityException('Cần chọn một mẫu hoặc cung cấp một kịch bản hợp lệ.')
+  }
   return {
-    template: sample?.doc,
+    template: input.doc ?? sample?.doc,
     topic: input.topic === undefined ? defaultTopic : topic(input.topic),
     title: text(input.title, 'Tên kịch bản', 88),
     summary: text(input.summary, 'Tóm tắt', 1000),

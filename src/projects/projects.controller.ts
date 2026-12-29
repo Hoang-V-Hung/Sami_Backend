@@ -33,7 +33,7 @@ export class ProjectsController {
   @Post('projects')
   @JsonExample({ title: 'Truyện mới', summary: 'Một ngày ở trường', topic: 'friendship' })
   @HttpCode(200)
-  @MaxBytes(8192)
+  @MaxBytes(2 * 1024 * 1024)
   @Permission('create')
   create(@CurrentUser() user: StaffUser, @Body() input: unknown) {
     return this.projects.create(user, input)

@@ -10,6 +10,7 @@
     "migration:revert": "tsx scripts/migrate.ts --revert",
     "db:seed": "tsx scripts/seed.ts",
     "db:demo": "tsx scripts/demo.ts",
+    "db:transfer": "tsx scripts/transfer-neon.ts",
     "test:db": "npm run build && node --test test/postgres.integration.mjs",
     "dev": "tsx watch src/main.ts",
     "voice:setup": "python voice/setup.py",

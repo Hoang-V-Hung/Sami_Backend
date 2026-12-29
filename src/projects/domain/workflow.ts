@@ -1,3 +1,4 @@
+import { backdrop } from '../../../shared/artwork.js'
 import { bookNames, type StudioDoc } from '../../../shared/model.js'
 import { defaultTopic, type Topic } from '../../../shared/topics.js'
 import {
@@ -63,10 +64,11 @@ export function createProject(
 
 export function metadata(project: Project) {
   const { id, title, summary, status, revision, updatedAt, note, sceneCount } = project
+  const coverImage = backdrop(project.doc.art, project.doc.scenes[0].bg)?.preview
   const chapterCount = project.doc.chapters?.length
   const roleNames = chapterCount ? Object.values(bookNames(project.doc.casting)) : undefined
   return { id, title, summary, education: project.education, topic: project.topic ?? defaultTopic, status,
-    revision, updatedAt, note, sceneCount, chapterCount, roleNames }
+    revision, updatedAt, note, sceneCount, chapterCount, roleNames, ...(project.doc.art && { customArt: true }), ...(coverImage && { coverImage }) }
 }
 
 function checkRevision(project: Project, revision: number) {
@@ -109,9 +111,6 @@ export function transition(project: Project, user: StaffUser, action: string, in
     throw new UnprocessableEntityException('Hãy ghi rõ nội dung cần chỉnh sửa.')
   }
   if (action === 'submit') {
-    if (!project.doc.scenes.some(s => s.type === 'choice') || !project.doc.scenes.some(s => s.type === 'effect')) {
-      throw new UnprocessableEntityException('Cần ít nhất một điểm lựa chọn và một cảnh hệ quả.')
-    }
     const [issue] = validate(project.doc)
     if (issue) throw new UnprocessableEntityException('Chưa thể gửi duyệt. ' + issue.msg)
   }

@@ -29,7 +29,7 @@ export function study(data: Records, child: Child, input: Action, reading: Readi
     return
   }
   if (input.action === 'progress') {
-    if (typeof input.path !== 'string' || !/^[mabn0-2]{1,50000}$/.test(input.path)) return invalid()
+    if (typeof input.path !== 'string' || !/^[mabn0-5]{1,50000}$/.test(input.path)) return invalid()
     if (existing.path === input.path) return
     if (!existing.active || !input.path.startsWith(existing.path)) throw stale()
     const position = restore(script, input.path)

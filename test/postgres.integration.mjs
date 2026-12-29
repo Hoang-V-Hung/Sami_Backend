@@ -311,6 +311,24 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       await editor(path+'?revision=6','DELETE',undefined,204)
     })
 
+    await t.test('Studio saves the edited document as a new draft in one request', async () => {
+      const collection = 'staff/projects'
+      const original = await editor(collection, 'POST', { title: 'Gốc', summary: 'Lớp học', template: 'demo-listen' })
+      const doc = structuredClone(original.doc)
+      doc.scenes[0].lines[0].text = 'Một lời thoại từ Studio.'
+      const input = { title: 'Bản thử', summary: 'Một câu chuyện', doc }
+      await reviewer(collection, 'POST', input, 403)
+      await editor(collection, 'POST', { ...input, doc: {} }, 422)
+      await editor(collection, 'POST', { ...input, template: 'demo-listen' }, 422)
+      const draft = await editor(collection, 'POST', input)
+      const saved = await editor(collection + '/' + draft.id)
+      assert.equal(saved.status, 'draft')
+      assert.equal(saved.revision, 1)
+      assert.deepEqual(saved.doc, { ...doc, title: input.title })
+      assert.deepEqual((await editor(collection + '/' + original.id)).doc, original.doc)
+      for (const { id } of [draft, original]) await editor(collection + '/' + id + '?revision=1', 'DELETE', undefined, 204)
+    })
+
     await t.test('version conflicts, review, publication, retraction and draft removal', async () => {
       const collection = 'staff/projects'
       const input = { title:'Ba chương',summary:'Chuyện ở lớp',template:'demo-listen' }

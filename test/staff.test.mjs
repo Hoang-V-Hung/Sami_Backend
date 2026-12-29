@@ -384,3 +384,32 @@ apiTest('publishes both roles and authorizes only the reviewed speech for the pr
     }
   }
 }, async () => Buffer.from('voice'))
+
+apiTest('private Studio artwork and an extra speaker follow the reviewed version', async ({ request }) => {
+  const editor = await login(request, 'editor')
+  const reviewer = await login(request, 'reviewer')
+  const admin = await login(request, 'admin')
+  const guest = client(request)
+  const draft = await editor(projects, 'POST', { title: 'Vườn trường', summary: 'Trồng cây', template: 'demo-feelings' })
+  const path = projects + '/' + draft.id
+  const { doc } = draft
+  const pixel = 'data:image/webp;base64,UklGRkAAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAAFZQOCAYAAAAMAEAnQEqAQABAAFAJiWkAANwAP79NmgA'
+  doc.art = { backgrounds: [{ label: 'Vườn', image: pixel, preview: pixel }], characters: [0, 1, 2, pixel] }
+  doc.casting = Object.fromEntries(['Minh', 'An', 'Cô Lan', 'Hạ', 'Người kể'].map((label, i) =>
+    [i === 4 ? -1 : i, { label, profile: 'bacnu', rate: 1 }]))
+  doc.scenes[0].bg = 3
+  doc.scenes[0].cast.push({ who: 3, x: 50, y: 20, size: 70, flip: true })
+  doc.scenes[0].lines[0] = { who: 3, text: 'Cùng trồng cây nhé.' }
+  const saved = await editor(path, 'PUT', { revision: draft.revision, doc })
+  const broken = structuredClone(doc)
+  broken.art.characters[3] = 'https://example.org/avatar'
+  await editor(path, 'PUT', { revision: saved.revision, doc: broken }, 422)
+  const submitted = await editor(path + '/submit', 'POST', { revision: saved.revision })
+  assert.deepEqual((await reviewer(path)).doc, doc)
+  assert.deepEqual(await guest('/api/published'), [])
+  const approved = await reviewer(path + '/approve', 'POST', { revision: submitted.revision, checks })
+  assert.deepEqual(await guest('/api/published'), [])
+  await admin(path + '/publish', 'POST', { revision: approved.revision })
+  assert.equal((await guest('/api/published'))[0].coverImage, pixel)
+  assert.deepEqual(await guest('/api/published/' + draft.id), doc)
+})
