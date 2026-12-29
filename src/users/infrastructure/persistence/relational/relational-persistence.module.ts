@@ -13,6 +13,6 @@ import { HouseholdRepository } from './repositories/household.repository.js'
     ReaderAccess, FamilyStore, HouseholdRepository, ReaderAccountRepository,
     { provide: PrivateFields, useFactory: () => new PrivateFields(Buffer.from(process.env.FAMILY_DATA_KEY?.trim() ?? '', 'hex')) },
   ],
-  exports: [ReaderAccess, FamilyStore, ReaderAccountRepository],
+  exports: [ReaderAccess, FamilyStore, ReaderAccountRepository, PrivateFields],
 })
 export class UserPersistenceModule {}

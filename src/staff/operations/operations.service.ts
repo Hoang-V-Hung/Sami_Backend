@@ -12,6 +12,8 @@ import { EmployeesService } from '../../employees/employees.service.js'
 import type { StaffUser } from '../../auth/domain/staff-user.js'
 import { fields } from '../../utils/dto/fields.js'
 import { overview } from './overview.js'
+import { CompletionRepository } from '../../game/infrastructure/persistence/relational/repositories/completion.repository.js'
+import { SurveyRepository } from '../../surveys/infrastructure/persistence/relational/repositories/survey.repository.js'
 
 @Injectable()
 export class Operations {
@@ -23,10 +25,21 @@ export class Operations {
     return this.store.transact(overview, { readOnly: true })
   }
 
+  completions(charts = false) {
+    if (!this.db.isInitialized) return { total: 0, today: 0, stories: [], daily: [], feedback: [] }
+    if (!charts) return CompletionRepository.summary(this.db.manager)
+    return this.db.transaction('REPEATABLE READ', async tx => ({
+      ...await CompletionRepository.summary(tx),
+      daily: await CompletionRepository.daily(tx),
+      feedback: await SurveyRepository.breakdown(tx),
+    }))
+  }
+
   async report(user: StaffUser) {
     const {stats} = await this.list(user)
+    const { total, today } = await this.completions()
     if (this.db.isInitialized) await AuditEventRepository.record(this.db.manager,user.identity ?? user.name,'export','summary')
-    return stats
+    return { 'Lượt hoàn thành toàn web': total, 'Lượt hoàn thành hôm nay': today, ...stats }
   }
 
   async change(user: StaffUser, input: unknown) {

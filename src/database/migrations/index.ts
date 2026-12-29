@@ -1,3 +1,6 @@
+import { CreateStoryCompletions1790000001029 } from './1790000001029-CreateStoryCompletions.js'
+import { CreateStorySurveys1790000001030 } from './1790000001030-CreateStorySurveys.js'
+import { AddSurveyComments1790000001031 } from './1790000001031-AddSurveyComments.js'
 import { RolePermissions1790000001028 } from './1790000001028-RolePermissions.js'
 import { TopicVisibility1790000001027 } from './1790000001027-TopicVisibility.js'
 import { CreateLearningAttempts1790000001016 } from './1790000001016-CreateLearningAttempts.js'
@@ -58,4 +61,7 @@ export const migrations = [
   CreateAssignments1790000001026,
   TopicVisibility1790000001027,
   RolePermissions1790000001028,
+  CreateStoryCompletions1790000001029,
+  CreateStorySurveys1790000001030,
+  AddSurveyComments1790000001031,
 ]

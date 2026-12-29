@@ -189,6 +189,12 @@ Các đường dẫn dưới đây dùng tiền tố `/api`. Khi gửi nội dun
 | POST | `/family/register`, `/family/recover`, `/family/logout` | Đăng ký phụ huynh, đổi mật khẩu bằng mã riêng, đăng xuất |
 | GET, PUT | `/family` | Đọc hồ sơ theo vai trò hoặc gửi một hành động theo `shared/family.ts`. Dùng Bearer token của gia đình |
 | GET, PUT | `/staff/operations` | Chỉ quản trị viên. Đọc số liệu tổng hợp, xử lý yêu cầu và phân quyền nhân sự |
+| PUT | `/completions/:id` | Ghi nhận một lượt hết truyện với `story` và `revision`. Gửi lại cùng UUID v4 để bổ sung `survey` tùy chọn |
+| GET | `/staff/operations?view=completions` | Tổng lượt hoàn thành toàn web và trong ngày theo giờ Việt Nam, chia theo kịch bản. Thêm `&charts=1` để lấy lượt từng ngày trong 30 ngày và số phản hồi theo cảm nhận, mục yêu thích |
+| GET | `/staff/surveys?page=1` | Danh sách khảo sát dành cho quản trị viên. Thêm `&filter=pending` để lọc yêu cầu liên hệ |
+| GET | `/staff/surveys/:id/contact` | Quản trị viên xem liên hệ đã được phụ huynh đồng ý, có ghi nhật ký |
+| PATCH | `/staff/surveys/:id/handled` | Xác nhận đã liên hệ, xóa liên hệ và giữ đánh giá |
+| DELETE | `/staff/surveys/:id` | Xóa phản hồi và liên hệ, giữ số lượt hoàn thành |
 | GET, PUT | `/studio` | Đọc hoặc lưu bản nháp thử nghiệm riêng, cần token biên tập viên hoặc quản trị viên |
 | POST | `/staff/login`, `/staff/logout` | Bắt đầu và kết thúc phiên nhân sự |
 | GET | `/staff` | Người dùng, danh sách kịch bản và báo cáo theo quyền |
@@ -199,6 +205,16 @@ Các đường dẫn dưới đây dùng tiền tố `/api`. Khi gửi nội dun
 | POST | `/reports` | Gửi một lý do có sẵn trong trường `reason` |
 | POST | `/staff/reports/:id/resolve` | Quản trị viên đánh dấu đã xử lý |
 | GET, POST | `/speech` | Kiểm tra trạng thái, đọc lời kể có sẵn hoặc tạo giọng cho lời thoại Studio |
+
+### Khảo sát sau truyện
+
+Áp dụng các migration từ `1029` đến `1031` bằng `npm run migration:run` trước khi cập nhật backend. Giữ nguyên `FAMILY_DATA_KEY` để đọc được dữ liệu đã mã hóa.
+
+Người chơi có thể chọn cảm nhận, viết nhận xét hoặc gửi cả hai. Ví dụ `{"comment":"Mình muốn có thêm chương mới."}` gửi riêng nhận xét, tối đa 500 ký tự. Chỉ phản hồi có `rating` mới được tính vào tỷ lệ cảm nhận. Nhận xét và email được mã hóa riêng. Khi đánh dấu đã liên hệ, hệ thống xóa email và giữ nhận xét.
+
+Mỗi lượt chơi đến màn Hết truyện có một mã ngẫu nhiên. Bộ đếm toàn web tính từ lúc bật tính năng, gồm cả khách và lượt chơi lại, loại trừ bản xem thử Studio. Một người có thể hoàn thành nhiều lượt. Đây là thống kê dựa trên sự kiện trình duyệt, độc lập với tiến độ học sinh trong hồ sơ.
+
+Ví dụ nội dung `survey` là `{"rating":3,"highlight":"characters"}`. Phần `contact` chỉ được gửi với `channel: "email"` khi phụ huynh nhập email và xác nhận `consent: true`. Để trống email hoặc chọn **Đánh giá ẩn danh** để gửi phản hồi không kèm thông tin liên hệ hay mã tài khoản. Tài khoản học sinh luôn gửi ẩn danh. Khách tự xác nhận vai trò phụ huynh. Chỉ quản trị viên truy cập mục **Gia đình và vận hành → Khảo sát và liên hệ**.
 
 ### Chủ đề trong thư viện
 

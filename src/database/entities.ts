@@ -1,3 +1,5 @@
+import { StoryCompletionEntity } from '../game/infrastructure/persistence/relational/entities/story-completion.entity.js'
+import { StorySurveyEntity } from '../surveys/infrastructure/persistence/relational/entities/story-survey.entity.js'
 import { LearningAttemptEntity } from '../game/infrastructure/persistence/relational/entities/learning-attempt.entity.js'
 import { FamilyActivityEntity } from '../companion/infrastructure/persistence/relational/entities/family-activity.entity.js'
 import { VoiceClipEntity } from '../speech/infrastructure/persistence/relational/entities/voice-clip.entity.js'
@@ -36,6 +38,8 @@ export const entities = [
   RoleEntity,
   TopicEntity,
   LearningAttemptEntity,
+  StoryCompletionEntity,
+  StorySurveyEntity,
   FamilyActivityEntity,
   VoiceClipEntity,
   ServicePlanEntity,

@@ -1,4 +1,5 @@
 import { SchoolsModule } from './schools/schools.module.js'
+import { SurveysModule } from './surveys/surveys.module.js'
 import { BillingModule } from './billing/billing.module.js'
 import { SettingsModule } from './settings/settings.module.js'
 import { DatabaseModule } from './database/database.module.js'
@@ -13,7 +14,7 @@ import { SpeechModule } from './speech/speech.module.js'
 import { StaffModule } from './staff/staff.module.js'
 import { StudioModule } from './studio/studio.module.js'
 
-@Module({ imports: [DatabaseModule, SettingsModule, SchoolsModule, BillingModule, RolesModule, TopicsModule, UsersModule, GameModule, StudioModule, StaffModule, SpeechModule] })
+@Module({ imports: [DatabaseModule, SettingsModule, SchoolsModule, BillingModule, RolesModule, TopicsModule, UsersModule, GameModule, StudioModule, StaffModule, SpeechModule, SurveysModule] })
 export class AppModule {
   static register(options: Partial<Settings>): DynamicModule {
     return { module: AppModule, imports: [RuntimeModule.register(options)] }

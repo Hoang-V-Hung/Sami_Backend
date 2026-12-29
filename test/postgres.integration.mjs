@@ -166,7 +166,7 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       await second('family','GET',undefined,401)
     })
 
-    await t.test('Dynamic topics, restricted staff capabilities, triage, rejected revision', async () => {
+    await t.test('Dynamic topics, restricted staff capabilities, triage, rejected revision', async topicTests => {
       const topics = 'staff/topics'
       const caps = 'staff/roles/editor/permissions'
       const sample = {title:'Chủ đề mới',visible:true}
@@ -187,6 +187,95 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       await reviewer(path+'/approve','POST',{revision:4,checks:Array(6).fill(true)})
       await admin(path+'/publish','POST',{revision:5})
       assert.ok((await guest('published')).some(p=>p.id===project.id && p.topicTitle===sample.title))
+      await topicTests.test('One count per play, optional survey and private parent follow-up', async () => {
+        const summary = 'staff/operations?view=completions'
+        const run = { story: project.id, revision: 6 }
+        const id = randomUUID()
+        const endpoint = 'completions/' + id
+        const listing = 'staff/surveys'
+        const entry = listing + '/' + id
+        const contact = { channel: 'email', value: 'guardian@example.org', consent: true }
+        const comment = 'Mình thích bức vẽ.\nMong có thêm chương mới!'
+        const survey = { rating: 3, highlight: 'art', comment, contact }
+        const send = (input = run) => guest(endpoint, 'PUT', input)
+        await guest(endpoint, 'PUT', { ...run, revision: 5 }, 409)
+        await Promise.all([send(), send(), send({ ...run, survey })])
+        await send({ ...run, survey: { rating: 1 } })
+        const counts = await admin(summary)
+        assert.equal(counts.total, 1)
+        assert.equal(counts.today, 1)
+        assert.equal(counts.stories[0].title, project.title)
+        await guest(listing, 'GET', undefined, 401)
+        for (const role of [editor, reviewer]) {
+          await role(summary, 'GET', undefined, 403)
+          await role(listing, 'GET', undefined, 403)
+          await role(entry + '/contact', 'GET', undefined, 403)
+          await role(entry, 'DELETE', undefined, 403)
+        }
+        const pending = await admin(listing + '?filter=pending')
+        assert.equal(pending.items.length, 1)
+        assert.equal(pending.items[0].rating, 3)
+        assert.equal(pending.items[0].comment, comment)
+        assert.ok(!('comment_body' in pending.items[0]))
+        assert.ok(!JSON.stringify(pending).includes(contact.value))
+        const [row] = await db.query('SELECT contact, consented_at, comment_body FROM story_surveys WHERE id=$1', [id])
+        assert.ok(row.comment_body && !row.comment_body.includes('Mình thích'))
+        assert.ok(row.consented_at && !row.contact.includes(contact.value))
+        assert.equal((await admin(entry + '/contact')).value, contact.value)
+        await admin(entry + '/handled', 'PATCH')
+        await admin(entry + '/contact', 'GET', undefined, 404)
+        assert.equal((await admin(listing + '?filter=pending')).items.length, 0)
+        assert.equal((await admin(listing)).items[0].comment, comment)
+        await admin(entry, 'DELETE', undefined, 204)
+        assert.equal((await admin(listing)).items.length, 0)
+        const next = 'completions/' + randomUUID()
+        for (const invalid of [{rating: 4}, { comment: '   ' }, { rating: 2, comment: 1 }, { comment: 'a'.repeat(501) },
+          { rating: 0, comment }, {...survey,contact:{...contact,consent:false}},
+          {...survey,contact:{...contact,value:'not-an-email'}}, {rating:2,name:'child'},
+          {...survey, contact:{channel:'phone',value:'090 000 0000',consent:true}}]) {
+          await guest(next,'PUT',{...run,survey:invalid},422)
+        }
+        const parent = client((await guest('family/register','POST',{
+          identity:'surveyparent',name:'Parent',password:'survey-test-123',guardian:true,
+        },201)).token)
+        const child = { identity:'surveykid',password:'survey-test-234' }
+        await parent('family/children','POST',{...child,guardian:true,name:'Student',age:12},201)
+        const kid = client((await guest('login','POST',child)).token)
+        await kid(next, 'PUT', { ...run, survey }, 403)
+        await parent(next, 'PUT', { ...run, survey })
+        const anonymous = randomUUID()
+        await kid('completions/' + anonymous, 'PUT', { ...run, survey: { rating: 2, comment } })
+        const [privateRow] = await db.query('SELECT owner_id, contact, consented_at FROM story_surveys WHERE id=$1', [anonymous])
+        assert.deepEqual(privateRow, { owner_id: null, contact: null, consented_at: null })
+        await admin(listing + '/' + anonymous + '/contact', 'GET', undefined, 404)
+        await guest('completions/' + randomUUID(), 'PUT', run)
+        assert.equal((await admin(summary)).total, 4)
+        const chartUrl = summary + '&charts=1'
+        await reviewer(chartUrl, 'GET', undefined, 403)
+        const chart = await admin(chartUrl)
+        assert.equal(chart.daily.length, 30)
+        assert.equal(chart.daily.at(-1).total, chart.today)
+        assert.equal(chart.daily[0].total, 0)
+        assert.equal(chart.feedback.reduce((n, r) => n + r.total, 0), 2)
+        assert.ok(chart.feedback.some(r => r.rating === 3 && r.highlight === 'art' && r.total === 1))
+        assert.ok(!JSON.stringify(chart).includes(contact.value))
+        assert.ok(!JSON.stringify(chart).includes('Mình thích'))
+        await db.query("UPDATE story_completions SET completed_at = now() - interval '1 day' WHERE id=$1", [anonymous])
+        const shifted = await admin(chartUrl)
+        assert.equal(shifted.daily.at(-2).total, 1)
+        assert.equal(shifted.daily.at(-1).total, 3)
+        assert.equal(shifted.total, 4)
+        assert.equal((await admin(listing)).items.length, 2)
+        assert.equal((await admin(listing + '?filter=pending')).items.length, 1)
+        const textOnly = randomUUID()
+        await guest('completions/' + textOnly, 'PUT', { ...run, survey: { comment: '  ' + comment + '  ' } })
+        const result = (await admin(listing)).items.find(item => item.id === textOnly)
+        assert.equal(result.comment, comment)
+        assert.equal(result.rating, null)
+        assert.equal(result.pending, false)
+        assert.equal((await admin(chartUrl)).feedback.filter(r => r.rating).reduce((n, r) => n + r.total, 0), 2)
+        await admin(listing + '/' + textOnly, 'DELETE', undefined, 204)
+      })
       await guest('reports','POST',{reason:'Nội dung chưa phù hợp',story:project.id})
       const report = (await reviewer('staff')).reports.find(r=>r.story===project.id)
       await reviewer('staff/reports/'+report.id+'/triage','PUT',{decision:'urgent'})
