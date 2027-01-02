@@ -1,5 +1,5 @@
 import type { Project } from '../../../../../../shared/project.js'
-import { metadata } from '../../../../domain/workflow.js'
+import { metadata, publicCard } from '../../../../domain/workflow.js'
 import type { ProjectEntity } from '../entities/project.entity.js'
 
 export class ProjectMapper {
@@ -11,6 +11,6 @@ export class ProjectMapper {
   }
 
   static toPublic({ metadata }: Pick<ProjectEntity, 'metadata'>) {
-    return { ...metadata, note: '' }
+    return publicCard(metadata)
   }
 }

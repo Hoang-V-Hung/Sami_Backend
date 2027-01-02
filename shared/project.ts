@@ -1,3 +1,4 @@
+import type { Assessment, Scope } from './review.ts'
 import type { Education } from './lessons.ts'
 import type { StudioDoc } from './model.ts'
 import type { Topic } from './topics.ts'
@@ -23,16 +24,18 @@ export interface Published extends StoryInfo {
   customArt?: boolean
 }
 
-export interface ProjectRow extends StoryInfo {
+export interface ProjectRow extends Published {
   id: string
   status: Stage
   revision: number
   note: string
   updatedAt: string
+  reviewed?: Scope[]
   sceneCount: number
 }
 
 export interface Project extends ProjectRow {
+  assessment?: Assessment
   doc: StudioDoc
   history: Array<{ at: string; actor: string; action: string; note: string }>
 }

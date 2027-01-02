@@ -1,3 +1,4 @@
+import { criteria, readyToPublish, scopes, scopeName } from '../../../shared/review.js'
 import { backdrop } from '../../../shared/artwork.js'
 import { bookNames, type StudioDoc } from '../../../shared/model.js'
 import { defaultTopic, type Topic } from '../../../shared/topics.js'
@@ -10,7 +11,7 @@ import {
 import { validate } from '../../../shared/branches.js'
 import type { StaffUser } from '../../auth/domain/staff-user.js'
 import type { ReviewDto, UpdateProjectDto } from '../dto/project.dto.js'
-import type { Project, Stage } from '../../../shared/project.js'
+import type { Project, ProjectRow, Stage } from '../../../shared/project.js'
 
 type Rule = { role: StaffUser['role']; from: Stage[]; to: Stage; label: string }
 
@@ -29,6 +30,10 @@ export function requireRole(user: StaffUser, role: StaffUser['role']) {
   if (user.role !== 'admin' && user.role !== role) {
     throw new ForbiddenException('Vai trò này không có quyền thực hiện thao tác.')
   }
+}
+
+function actorName(user: StaffUser) {
+  return user.identity && !['bientap','kiemduyet','quantri'].includes(user.identity) ? user.identity : user.name
 }
 
 function record(project: Project, actor: string, action: string, note = '', at = new Date().toISOString()) {
@@ -68,7 +73,12 @@ export function metadata(project: Project) {
   const chapterCount = project.doc.chapters?.length
   const roleNames = chapterCount ? Object.values(bookNames(project.doc.casting)) : undefined
   return { id, title, summary, education: project.education, topic: project.topic ?? defaultTopic, status,
-    revision, updatedAt, note, sceneCount, chapterCount, roleNames, ...(project.doc.art && { customArt: true }), ...(coverImage && { coverImage }) }
+    revision, updatedAt, note, sceneCount, chapterCount, roleNames,
+    reviewed: scopes.filter(scope => !!project.assessment?.[scope]), ...(project.doc.art && { customArt: true }), ...(coverImage && { coverImage }) }
+}
+
+export function publicCard({ reviewed: _reviewed, ...card }: ProjectRow) {
+  return { ...card, note: '' }
 }
 
 function checkRevision(project: Project, revision: number) {
@@ -90,7 +100,7 @@ export function editProject(project: Project, user: StaffUser, input: UpdateProj
   if (input.education) project.education = input.education
   project.doc = { ...doc, title }
   project.sceneCount = doc.scenes.length
-  return record(project, user.identity && !['bientap','kiemduyet','quantri'].includes(user.identity) ? user.identity : user.name, 'Cập nhật kịch bản')
+  return record(project, actorName(user), 'Cập nhật kịch bản')
 }
 
 export function transition(project: Project, user: StaffUser, action: string, input: ReviewDto, at?: string) {
@@ -104,20 +114,40 @@ export function transition(project: Project, user: StaffUser, action: string, in
   if (!rule.from.includes(project.status)) {
     throw new ConflictException('Trạng thái hiện tại của kịch bản không cho phép thao tác này.')
   }
-  if (action === 'approve' && (input.checks?.length !== 6 || !input.checks.every(Boolean))) {
-    throw new UnprocessableEntityException('Chỉ phê duyệt khi cả sáu tiêu chí đều đạt.')
-  }
-  if ((action === 'changes' || action === 'reject') && !input.note) {
-    throw new UnprocessableEntityException('Hãy ghi rõ nội dung cần chỉnh sửa.')
-  }
-  if (action === 'submit') {
+  const actor = actorName(user)
+  const { scope, checks, note } = input
+  const time = at ?? new Date().toISOString()
+  let label = rule.label
+  let status = rule.to
+  if (action === 'approve') {
+    if (!scope || !note.trim() || checks?.length !== criteria[scope].length || !checks.every(value => value === true)) {
+      throw new UnprocessableEntityException('Chọn phạm vi, kiểm tra đủ các tiêu chí và ghi rõ lý do.')
+    }
+    // An existing in-review snapshot may predate the two-scope workflow.
+    const assessment = project.assessment ?? { revision: project.revision }
+    const count = scopes.filter(key => assessment[key]).length
+    if (assessment[scope] || project.revision !== assessment.revision + count) {
+      throw new ConflictException('Phiếu đã được ghi nhận hoặc bản gửi đã thay đổi.')
+    }
+    project.assessment = { ...assessment, [scope]: { actor, at: time, note } }
+    status = count + 1 === scopes.length ? 'approved' : 'review'
+    label = 'Thông qua ' + scopeName[scope].toLowerCase() + ' · v' + assessment.revision
+  } else if (action === 'submit') {
     const [issue] = validate(project.doc)
     if (issue) throw new UnprocessableEntityException('Chưa thể gửi duyệt. ' + issue.msg)
+    project.assessment = { revision: project.revision + 1 }
+  } else if (action === 'publish') {
+    if (!readyToPublish(project)) {
+      throw new ConflictException('Cần đủ phiếu tâm lý và pháp lý của cùng phiên bản trước khi xuất bản.')
+    }
+  } else {
+    if ((action === 'changes' || action === 'reject') && !note) {
+      throw new UnprocessableEntityException('Hãy ghi rõ nội dung cần chỉnh sửa.')
+    }
+    if (scope && rule.role === 'reviewer') label += ' · ' + scopeName[scope]
+    delete project.assessment
   }
-  if (action === 'publish' && project.history[0]?.action !== 'Phê duyệt') {
-    throw new ConflictException('Sau thu hồi, hãy mở lại bản nháp và gửi thẩm định trước khi xuất bản.')
-  }
-  project.note = input.note
-  project.status = rule.to
-  return record(project, user.identity && !['bientap','kiemduyet','quantri'].includes(user.identity) ? user.identity : user.name, rule.label, project.note, at)
+  project.note = note
+  project.status = status
+  return record(project, actor, label, note, time)
 }

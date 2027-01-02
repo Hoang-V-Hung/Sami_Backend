@@ -14,8 +14,6 @@ if (url.hostname !== '127.0.0.1' || url.username !== 'sami_app' || url.pathname 
   throw Error('Chỉ chạy trên Docker SAMI local.')
 }
 const editor = { role:'editor', name:'Demo · Biên tập' } as const
-const reviewer = { role:'reviewer', name:'Demo · Kiểm thử' } as const
-const admin = { role:'admin', name:'Demo · Quản trị' } as const
 await db.initialize()
 try {
   await db.transaction(async tx => {
@@ -33,11 +31,7 @@ try {
       const note = 'Dữ liệu minh họa local. Chưa được chuyên gia thẩm định để dùng với trẻ thật.'
       transition(p,editor,'submit',{revision:p.revision,note})
       await storeVersion(tx,p)
-      transition(p,reviewer,'approve',{revision:p.revision,note,checks:Array(6).fill(true)})
-      await storeVersion(tx,p)
-      transition(p,admin,'publish',{revision:p.revision,note})
-      await storeVersion(tx,p)
-      console.log(p.title, p.doc.chapters?.length, 'chương · demo local')
+      console.log(p.title, p.doc.chapters?.length, 'chương · chờ thẩm định tâm lý và pháp lý')
     }
   })
 } finally { await db.destroy() }

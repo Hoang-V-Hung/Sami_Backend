@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import type { Project } from '../../../../../shared/project.js'
 import { StaffRepository, type StaffState } from '../../../../staff/infrastructure/persistence/staff.repository.js'
-import { metadata } from '../../../domain/workflow.js'
+import { metadata, publicCard } from '../../../domain/workflow.js'
 import { ProjectRepository } from '../project.repository.js'
 
 function requireProject(state: StaffState, id: string, publishedOnly = false) {
@@ -27,7 +27,7 @@ export class ProjectDocumentRepository extends ProjectRepository {
 
   async published() {
     return (await this.store.read()).projects.filter(p => p.status === 'published')
-      .map(p => ({ ...metadata(p), note: '', cover: p.doc.scenes[0]?.bg ?? 0 }))
+      .map(p => publicCard({ ...metadata(p), cover: p.doc.scenes[0]?.bg ?? 0 }))
   }
 
   async find(id: string, publishedOnly: boolean) {

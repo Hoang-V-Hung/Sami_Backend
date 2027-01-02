@@ -7,6 +7,7 @@ export interface Artwork {
 
 export interface Scene {
   id: number
+  caution?: string
   title: string
   type: SceneKind
   bg: number

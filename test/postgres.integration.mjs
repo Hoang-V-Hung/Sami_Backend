@@ -1,3 +1,4 @@
+import { approveBoth } from './assessment.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID, randomBytes } from 'node:crypto'
@@ -184,12 +185,12 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       await reviewer(path+'/reject','POST',{revision:2,note:'Rà lại hướng dẫn'})
       await reviewer(path,'GET',undefined,403)
       await editor(path+'/submit','POST',{revision:3})
-      await reviewer(path+'/approve','POST',{revision:4,checks:Array(6).fill(true)})
-      await admin(path+'/publish','POST',{revision:5})
+      await approveBoth(reviewer, path, 4)
+      await admin(path+'/publish','POST',{revision:6})
       assert.ok((await guest('published')).some(p=>p.id===project.id && p.topicTitle===sample.title))
       await topicTests.test('One count per play, optional survey and private parent follow-up', async () => {
         const summary = 'staff/operations?view=completions'
-        const run = { story: project.id, revision: 6 }
+        const run = { story: project.id, revision: 7 }
         const id = randomUUID()
         const endpoint = 'completions/' + id
         const listing = 'staff/surveys'
@@ -198,7 +199,7 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
         const comment = 'Mình thích bức vẽ.\nMong có thêm chương mới!'
         const survey = { rating: 3, highlight: 'art', comment, contact }
         const send = (input = run) => guest(endpoint, 'PUT', input)
-        await guest(endpoint, 'PUT', { ...run, revision: 5 }, 409)
+        await guest(endpoint, 'PUT', { ...run, revision: 6 }, 409)
         await Promise.all([send(), send(), send({ ...run, survey })])
         await send({ ...run, survey: { rating: 1 } })
         const counts = await admin(summary)
@@ -284,9 +285,9 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       assert.deepEqual(await guest('published'),[])
       assert.deepEqual(await db.query('SELECT * FROM sami_api.published'),[])
       await guest('published/'+project.id,'GET',undefined,404)
-      await admin(path+'/unpublish','POST',{revision:6})
-      await admin(path+'/revise','POST',{revision:7})
-      await editor(path+'?revision=8','DELETE',undefined,204)
+      await admin(path+'/unpublish','POST',{revision:7})
+      const reopened = await admin(path+'/revise','POST',{revision:8})
+      await editor(path+'?revision='+reopened.revision,'DELETE',undefined,204)
     })
 
     await t.test('Plans, coupons, family-only simulation and opt-out',async () => {
@@ -338,16 +339,16 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
         const education = { ...lessonFor('emotion'), ...gate }
         await editor(path,'PUT',{revision:1,education})
         await editor(path+'/submit','POST',{revision:2})
-        await reviewer(path+'/approve','POST',{revision:3,checks:Array(6).fill(true)})
-        await admin(path+'/publish','POST',{revision:4})
+        await approveBoth(reviewer, path, 3)
+        await admin(path+'/publish','POST',{revision:5})
         if (gate.premium || gate.unlockAfter) await guest(read,'GET',undefined,403)
         if (gate.premium) await other(read,'GET',undefined,403)
         await child(read,'GET',undefined,gate.premium ? 200 : 403)
         assert.equal((await parent(read)).chapters.length,3)
-        await admin(path+'/unpublish','POST',{revision:5})
+        await admin(path+'/unpublish','POST',{revision:6})
         await parent(read,'GET',undefined,404)
-        await admin(path+'/revise','POST',{revision:6})
-        await editor(path+'?revision=7','DELETE',undefined,204)
+        const reopened = await admin(path+'/revise','POST',{revision:7})
+        await editor(path+'?revision='+reopened.revision,'DELETE',undefined,204)
       }
     })
 
@@ -374,13 +375,13 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       const project = await editor('staff/projects','POST',{title:'Trial',summary:'Class',template:'demo-listen'})
       const path = 'staff/projects/'+project.id
       await editor(path+'/submit','POST',{revision:1})
-      await reviewer(path+'/approve','POST',{revision:2,checks:Array(6).fill(true)})
-      await admin(path+'/publish','POST',{revision:3})
+      await approveBoth(reviewer, path, 2)
+      await admin(path+'/publish','POST',{revision:4})
       const story = project.id
       await admin(schools+'/classes/'+row.id+'/assignments','PUT',{project:story,guide:true,remove:false})
       assert.equal((await child(classes))[0].lessons[0].id,story)
       assert.equal((await admin(schools)).classes[0].completed,null)
-      const started = await child('family','PUT',{action:'begin',story,revision:4,assent:true})
+      const started = await child('family','PUT',{action:'begin',story,revision:5,assent:true})
       const attempt = started.journeys[0].attempt
       await child('family','PUT',{action:'progress',story,attempt,path:'n'})
       await p('family','PUT',{action:'activity',data:{story,discussed:true,useful:'yes'}})
@@ -395,9 +396,9 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       await p('family/children/'+id+'/consent','PUT',{allow:false})
       assert.deepEqual(await p(classes),[])
       await child(classes,'GET',undefined,401)
-      await admin(path+'/unpublish','POST',{revision:4})
-      await admin(path+'/revise','POST',{revision:5})
-      await editor(path+'?revision=6','DELETE',undefined,204)
+      await admin(path+'/unpublish','POST',{revision:5})
+      const reopened = await admin(path+'/revise','POST',{revision:6})
+      await editor(path+'?revision='+reopened.revision,'DELETE',undefined,204)
     })
 
     await t.test('Studio saves the edited document as a new draft in one request', async () => {
@@ -429,28 +430,28 @@ test('NestJS + PostgreSQL, isolated Docker database', async t => {
       const results = await Promise.all(['A','B'].map(title=>editor(path,'PUT',{revision:1,title},0)))
       assert.deepEqual(results.sort(),[200,409])
       await editor(path+'/submit','POST',{revision:2})
-      await editor(path+'/approve','POST',{revision:3,checks:Array(6).fill(true)},403)
-      await admin(path+'/approve','POST',{revision:3,checks:Array(6).fill(true)},403)
-      await reviewer(path+'/approve','POST',{revision:3,checks:Array(6).fill(true)})
-      await admin(path+'/publish','POST',{revision:4})
+      await editor(path+'/approve','POST',{revision:3,scope:'legal',note:'Cảnh 1',checks:Array(4).fill(true)},403)
+      await admin(path+'/approve','POST',{revision:3,scope:'legal',note:'Cảnh 1',checks:Array(4).fill(true)},403)
+      await approveBoth(reviewer, path, 3)
+      await admin(path+'/publish','POST',{revision:5})
       await restart()
       assert.deepEqual((await guest('published')).map(p=>p.id),[project.id])
       assert.equal((await guest('published/'+project.id)).chapters.length,3)
       assert.equal((await db.query('SELECT * FROM sami_api.published')).length,1)
-      assert.equal((await db.query('SELECT * FROM project_versions WHERE project_id=$1',[project.id])).length,5)
+      assert.equal((await db.query('SELECT * FROM project_versions WHERE project_id=$1',[project.id])).length,6)
       const duplicate = path + '/versions/1/copies'
       await reviewer(duplicate,'POST',undefined,403)
       const copy = await editor(duplicate,'POST',undefined,201)
       assert.equal(copy.status,'draft')
       assert.equal(copy.title,'Bản sao · Ba chương')
       await editor(collection+'/'+copy.id+'?revision=1','DELETE',undefined,204)
-      await admin(path+'?revision=5','DELETE',undefined,409)
-      await admin(path+'/unpublish','POST',{revision:5})
+      await admin(path+'?revision=6','DELETE',undefined,409)
+      await admin(path+'/unpublish','POST',{revision:6})
       assert.deepEqual(await guest('published'),[])
       await guest('published/'+project.id,'GET',undefined,404)
-      await admin(path+'/revise','POST',{revision:6})
-      await editor(path+'?revision=6','DELETE',undefined,409)
-      await editor(path+'?revision=7','DELETE',undefined,204)
+      await admin(path+'/revise','POST',{revision:7})
+      await editor(path+'?revision=7','DELETE',undefined,409)
+      await editor(path+'?revision=8','DELETE',undefined,204)
       await editor(path,'GET',undefined,404)
       assert.deepEqual(await admin(collection),[])
       await admin('staff/logout','POST')

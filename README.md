@@ -228,10 +228,12 @@ Mỗi lần lưu hoặc chuyển trạng thái phải gửi `revision` hiện t�
 | --- | --- | --- |
 | `submit` | `draft` hoặc `changes` → `review` | Các cảnh hợp lệ và liên kết đầy đủ |
 | `changes` | `review` → `changes` | Có nhận xét trong `note` |
-| `approve` | `review` → `approved` | Mảng `checks` gồm đúng sáu giá trị `true` |
-| `publish` | `approved` → `published` | Quyền quản trị |
+| `approve` | `review` → `review` → `approved` | Mỗi lần gửi một `scope` (`psychology` hoặc `legal`), `note` bắt buộc và 4 tiêu chí `checks` đều là `true` |
+| `publish` | `approved` → `published` | Quản trị viên, đủ hai phiếu của cùng bản gửi |
 | `unpublish` | `published` → `approved` | Quyền quản trị |
 | `revise` | `approved` → `draft` | Quyền quản trị |
+
+Mỗi thao tác dùng `revision` mới nhất từ API. Hai phiếu cùng tham chiếu `assessment.revision` của lần gửi. Nội dung phiếu nằm trong snapshot JSONB của `project_versions`. Khi yêu cầu sửa, từ chối, thu hồi hoặc mở lại, phải gửi thẩm định lại. Bản đã phát hành trước đây vẫn hiển thị, quản trị viên cần rà soát các bản chưa xác minh. Lệnh `npm run db:demo` trên Docker local đưa mẫu mới vào hàng đợi để kiểm duyệt viên quyết định.
 
 Kiểm duyệt viên không xem được bản nháp, kể cả khi kịch bản vừa được mở lại để sửa. Quy tắc này cũng áp dụng khi phát giọng đã lưu trong bộ nhớ đệm.
 
@@ -239,7 +241,7 @@ Kiểm duyệt viên không xem được bản nháp, kể cả khi kịch bản
 
 ### Dữ liệu và giọng nói
 
-Seed local tạo ba bản nháp nếu chưa có. `npm.cmd run db:demo` chỉ dùng để trình diễn trên Docker local. Lệnh mô phỏng quy trình duyệt ba mẫu nguyên bản. *Chiếc ghế xanh*, *Gọi tên cảm xúc* và *Lắng nghe để hiểu* đều có ba chương và hai vai. Studio lưu kịch bản nhiều chương qua `StudioDoc.chapters`. Mỗi chương liên kết một cảnh mở chung với hai cảnh lựa chọn theo vai. FE và BE dùng cùng quy tắc trong `shared/chapters.ts` và `shared/progress.ts` để phát lại và khôi phục tiến độ.
+Seed local tạo ba bản nháp nếu chưa có. `npm.cmd run db:demo` chỉ dùng để trình diễn trên Docker local. Lệnh gửi ba mẫu nguyên bản vào hàng đợi, không tự duyệt hay xuất bản. *Chiếc ghế xanh*, *Gọi tên cảm xúc* và *Lắng nghe để hiểu* đều có ba chương và hai vai. Studio lưu kịch bản nhiều chương qua `StudioDoc.chapters`. Mỗi chương liên kết một cảnh mở chung với hai cảnh lựa chọn theo vai. FE và BE dùng cùng quy tắc trong `shared/chapters.ts` và `shared/progress.ts` để phát lại và khôi phục tiến độ.
 
 ### Sửa truyện tích hợp
 

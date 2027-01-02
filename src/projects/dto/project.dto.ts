@@ -1,3 +1,4 @@
+import { scopes, type Scope } from '../../../shared/review.js'
 import { samples } from '../../../shared/stories/index.js'
 import { validEducation, type Education } from '../../../shared/lessons.js'
 import { defaultTopic, isTopic, type Topic } from '../../../shared/topics.js'
@@ -21,6 +22,7 @@ export interface UpdateProjectDto extends Partial<CreateProjectDto> {
 export interface ReviewDto {
   revision: number
   note: string
+  scope?: Scope
   checks?: boolean[]
 }
 
@@ -78,17 +80,19 @@ export function parseUpdate(input: unknown): UpdateProjectDto {
 }
 
 export function parseReview(input: unknown): ReviewDto {
-  fields(input, ['revision', 'note', 'checks'])
+  fields(input, ['revision', 'note', 'checks', 'scope'])
   const { checks } = input
-  if (
-    checks !== undefined &&
-    (!Array.isArray(checks) || checks.length !== 6 || checks.some((value) => typeof value !== 'boolean'))
-  ) {
-    throw new UnprocessableEntityException('Cần kiểm tra đủ sáu tiêu chí trước khi duyệt.')
+  const scope = scopes.find(key => key === input.scope)
+  if (input.scope !== undefined && !scope) {
+    throw new UnprocessableEntityException('Phạm vi thẩm định không hợp lệ.')
+  }
+  if (checks !== undefined && (!Array.isArray(checks) || checks.some(value => typeof value !== 'boolean'))) {
+    throw new UnprocessableEntityException('Danh sách tiêu chí không hợp lệ.')
   }
   return {
     revision: revision(input.revision),
     note: input.note === undefined ? '' : text(input.note, 'Ghi chú', 2000, false),
+    scope,
     checks,
   }
 }
